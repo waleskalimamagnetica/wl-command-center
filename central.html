@@ -898,4 +898,241 @@ settingsPage=function(){let html=cxSettings0();html=html.replace(/<div class="no
 exportDemo=()=>toast('Os dados ficam salvos na nuvem e têm cópia de segurança.');resetDemo=()=>toast('Ação desativada na Central conectada.');
 
 CXBoot.start();
-</script></body></html>
+</script><script>
+/* V50 termo de uso da MEI */
+/* Termo de Uso e Ciência da MEI (versão para quem entra pelo link de cadastro). Plano padrão: 3 meses. */
+window.MEI_TERMO = {
+  versao: 'termo-uso-mei-2026-12',
+  html(d) {
+    const e = s => String(s == null || s === '' ? '[não informado]' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const fd = iso => { if (!iso) return '[a definir]'; const [y, m, dd] = String(iso).slice(0, 10).split('-'); return `${dd}/${m}/${y}`; };
+    return `
+<h2>TERMO DE USO, CIÊNCIA E ADESÃO</h2>
+<p class="tm-sub">MEI – Mentoria Escala Inteligente · Plano de 3 meses</p>
+
+<h3>Identificação das partes</h3>
+<p><b>Responsável pela mentoria (CONTRATADA):</b> 51.315.966 WALESKA VIDIGAL LIMA, CNPJ 51.315.966/0001-59, representada por Waleska Vidigal Lima, com endereço na Rua Paulino de Souza Ramos, nº 245, Bairro Alto das Brisas, Bicas/MG, CEP 36600-000, e-mail formulamagneticaa@gmail.com, WhatsApp (32) 98416-9834.</p>
+<p><b>Mentorada (CONTRATANTE):</b> ${e(d.nome)}, CPF ${e(d.cpf)}${d.rg ? `, RG ${e(d.rg)}` : ''}${d.civil ? `, ${e(d.civil)}` : ''}, residente em ${e(d.endereco)}, e-mail ${e(d.email)}, WhatsApp ${e(d.celular)}${d.pj_razao ? `, contratando por meio de ${e(d.pj_razao)}${d.pj_cnpj ? ', CNPJ ' + e(d.pj_cnpj) : ''}` : ''}.</p>
+<p>Ao marcar a confirmação no final desta página, a mentorada declara que leu, entendeu e concorda com todas as regras abaixo. O aceite fica registrado com data, hora, nome, CPF, e-mail e a versão deste termo.</p>
+
+<h3>1. O que é a mentoria</h3>
+<p>1.1. A MEI é um programa que reúne <b>materiais didáticos digitais</b> (aulas, gravações, áreas de membros, templates, checklists, prompts de IA, planilhas e ferramentas) e <b>serviços de mentoria</b> (diagnóstico, encontros individuais, orientação estratégica, acompanhamento e suporte) para organizar e desenvolver a operação digital da mentorada.</p>
+<p>1.2. <b>Plano contratado: 3 (três) meses</b>, com início previsto em <b>${fd(d.inicio)}</b> e término previsto em <b>${fd(d.fim)}</b>. A data oficial de início pode ser confirmada pela mentoria na primeira reunião individual, conforme o item 6.</p>
+<p>1.3. A contratação tem preço global. O parcelamento é apenas forma de pagamento: não é assinatura mensal nem compra avulsa de encontros.</p>
+<p>1.4. Não estão incluídos: execução do trabalho operacional da mentorada, desenvolvimento de software sob medida, gestão de tráfego pago, assessoria jurídica ou contábil, salvo acordo por escrito.</p>
+
+<h3>2. Valor e composição</h3>
+<p>2.1. O investimento é o valor da oferta aceita pela mentorada no momento da compra, com a forma de pagamento escolhida, conforme comprovante e registro financeiro.</p>
+<p>2.2. Do valor global, <b>70%</b> correspondem à licença e disponibilização dos materiais digitais e ambientes, e <b>30%</b> correspondem aos serviços de mentoria, encontros, diagnóstico, consultoria e suporte.</p>
+<p>2.3. Essa divisão é uma referência econômica. Ela não significa retenção automática de valores em caso de cancelamento: na apuração final consideram-se o que foi de fato entregue e as normas aplicáveis, sem cobrança duplicada.</p>
+
+<h3>3. O que você recebe</h3>
+<p>3.1. Materiais: Área de Membros Programa de Aceleração (MagneticasTurbo), Área de Membros Novembro Turbo, gravações dos encontros, a Central Magnética (aplicativo exclusivo da mentoria), templates, checklists, prompts de IA, planilhas de progresso, ferramentas e sistemas recomendados e conteúdos complementares anunciados.</p>
+<p>3.2. Serviços do plano de 3 meses: diagnóstico estratégico completo; organização de processos, fluxos e prioridades; orientação para implementar IA e automações; estruturação de conteúdo e vendas; <b>4 encontros individuais ao vivo com Waleska Vidigal Lima</b> (1 de estruturação e 3 de acompanhamento); 3 meses de acompanhamento estratégico; suporte entre os encontros; grupo exclusivo; direcionamento de ferramentas; acompanhamento do progresso.</p>
+<p>3.3. A licença de uso dos materiais é pessoal, limitada, não exclusiva e intransferível. Não há transferência de direitos autorais, marcas ou código-fonte.</p>
+<p>3.4. O acesso aos materiais acompanha a vigência da mentoria, salvo se a plataforma ou a oferta informar prazo maior. Os conteúdos podem ser atualizados e as plataformas trocadas por soluções equivalentes, sem reduzir as entregas essenciais.</p>
+<p>3.5. O <b>Plano de Ação</b> individual é preparado pela mentoria a partir do seu diagnóstico e da reunião de estruturação. Até lá, a Central mostra o aviso "Aguarde, ele será adicionado em breve".</p>
+<p>3.6. A prestação é consultiva e orientativa: não significa disponibilidade irrestrita da mentora nem execução do negócio da mentorada.</p>
+
+<h3>4. Diagnóstico e primeiros passos</h3>
+<p>4.1. O início envolve o formulário de cadastro e diagnóstico, a análise da operação, a definição de prioridades e a preparação do encontro inicial.</p>
+<p>4.2. A mentorada se compromete a informar dados verdadeiros, completos e atualizados. Informações omitidas ou incorretas podem prejudicar as recomendações.</p>
+<p>4.3. Não envie senhas, códigos de autenticação ou dados pessoais de terceiros sem necessidade e base legal.</p>
+
+<h3>5. Seu acesso à Central</h3>
+<p>5.1. O acesso é pessoal. A senha inicial enviada no cadastro deve ser trocada no primeiro acesso, e é proibido compartilhar login e senha.</p>
+<p>5.2. O registro de acessos, aceites, envios e atividades pode ser usado para comprovar as entregas, respeitando a LGPD.</p>
+
+<h3>6. Início da vigência</h3>
+<p>6.1. A vigência começa na data indicada no item 1.2 ou, se a oferta assim previr, na primeira reunião individual realizada.</p>
+<p>6.2. Se a primeira reunião não acontecer por inatividade sem justificativa da mentorada, o acompanhamento pode começar a contar <b>15 dias corridos</b> depois da disponibilização comprovada do formulário inicial, desde que a mentorada tenha sido avisada e tenha tido oportunidade real de agendar.</p>
+<p>6.3. Nenhuma reunião que não aconteceu será dada como realizada.</p>
+
+<h3>7. Agendamento e reagendamento dos encontros</h3>
+<p>7.1. Os encontros são agendados pelo canal oficial, normalmente https://calendar.app.google/9tyeX4zohd6M22VU6, ou por outro canal comunicado oficialmente.</p>
+<p>7.2. Os encontros devem ser solicitados dentro da vigência. A mentoria oferece horários razoáveis e compatíveis com o programa.</p>
+<p>7.3. Reagendamentos precisam ser pedidos com <b>pelo menos 24 horas de antecedência</b>, salvo imprevisto justificado.</p>
+<p>7.4. Faltar sem justificativa a um horário confirmado pode contar como encontro utilizado, com bom senso e proporcionalidade.</p>
+<p>7.5. Encontros não realizados por indisponibilidade da mentoria serão reagendados, mesmo depois do fim da vigência, se necessário.</p>
+
+<h3>8. Suporte</h3>
+<p>8.1. O suporte acontece pelos canais oficiais, de <b>segunda a sexta, das 11h às 17h</b> (horário de Brasília), exceto feriados.</p>
+<p>8.2. A primeira resposta é dada em até <b>24 horas úteis</b>. Análises mais profundas podem levar de <b>4 a 7 dias úteis</b>.</p>
+<p>8.3. O atendimento pode ser feito pela mentora ou pela equipe. Pedidos extensos podem ser levados para os encontros individuais.</p>
+<p>8.4. Não estão incluídos plantão permanente, resposta instantânea, execução operacional ou correções ilimitadas.</p>
+
+<h3>9. Pagamento, atrasos e suspensão</h3>
+<p>9.1. Em caso de atraso de parcela vencida, podem incidir, quando a lei permitir, multa de 2%, juros de 1% ao mês proporcionais aos dias e correção pelo INPC/IBGE, sem duplicidade.</p>
+<p>9.2. Depois de mais de 15 dias de atraso, a mentoria pode notificar e dar prazo para regularizar. Se o atraso continuar, novas entregas, suporte e acessos não quitados podem ser suspensos proporcionalmente, nos limites da lei. Regularizando, o acesso pode ser restabelecido.</p>
+<p>9.3. Valores vencidos podem ser cobrados por meios lícitos, sem exposição, ameaça ou constrangimento.</p>
+<p>9.4. Compras no cartão correspondem ao programa de preço global, mesmo quando parceladas pela operadora. Em caso de contestação da compra (chargeback), a mentoria pode apresentar a oferta aceita, este aceite, comprovantes, registros de acesso, agendamentos, participação e suporte.</p>
+
+<h3>10. Arrependimento, cancelamento e multa</h3>
+<p>10.1. Quando aplicável o artigo 49 do Código de Defesa do Consumidor, é respeitado o prazo legal de <b>7 dias</b> para arrependimento, com a devolução devida. Aceitar este termo, acessar materiais, entrar em grupos ou fazer a primeira reunião não significa renúncia a esse direito.</p>
+<p>10.2. Fora desse prazo, o encerramento antecipado deve ser pedido por escrito. Parar de usar a mentoria não é cancelamento automático.</p>
+<p>10.3. No acerto final consideram-se os conteúdos disponibilizados, a licença, os encontros realizados, o diagnóstico, o suporte, os serviços futuros não prestados, os pagamentos e os estornos.</p>
+<p>10.4. Na desistência sem motivo, fora do arrependimento legal e sem falha da mentoria, pode incidir multa compensatória de <b>20% sobre os serviços futuros ainda não prestados</b>, de forma proporcional e dentro da lei, sem cobrança dobrada.</p>
+<p>10.5. Se a desistência acontecer por falha relevante da mentoria, os direitos legais da mentorada ficam preservados.</p>
+
+<h3>11. Sem garantia de resultados</h3>
+<p>11.1. A mentoria é orientação estratégica e <b>não garante faturamento, lucro, vendas, clientes ou retorno financeiro</b>. Os resultados dependem da execução, do mercado, da oferta, do posicionamento, do investimento e das decisões da mentorada.</p>
+<p>11.2. A mentorada responde pelas decisões comerciais, financeiras, tributárias e operacionais do próprio negócio.</p>
+
+<h3>12. Propriedade intelectual, marca e imagem da mentora</h3>
+<p>12.1. Aulas, gravações, apresentações, documentos, planilhas, templates, prompts e ferramentas pertencem a seus titulares. Sem autorização, é proibido revender, redistribuir, publicar aulas privadas, compartilhar acessos, remover autoria ou copiar substancialmente os conteúdos para vender.</p>
+<p>12.2. O nome, a imagem, a voz, a assinatura e as marcas da mentora não são cedidos. É proibido se apresentar como sócia, representante ou equipe, ou usar a identidade da mentora em anúncios, páginas, clones de voz, deepfakes ou simulações sem autorização. Pode dizer, com verdade, que é aluna ou ex-aluna.</p>
+<p>12.3. Isso não impede o uso legítimo do conhecimento aprendido.</p>
+
+<h3>13. Confidencialidade, gravações e respeito</h3>
+<p>13.1. As duas partes mantêm em sigilo estratégias, dados financeiros, clientes, documentos, credenciais, conversas e materiais reservados, inclusive depois do fim da mentoria.</p>
+<p>13.2. É proibido divulgar publicamente ou comercializar encontros individuais, gravações privadas e conversas reservadas, e editar trechos para distorcer falas.</p>
+<p>13.3. As partes respeitam honra, imagem e privacidade uma da outra em redes sociais, lives, sites, podcasts e mensagens. Ficam garantidos a crítica legítima, o relato verdadeiro, a reclamação de boa-fé e o acesso à Justiça.</p>
+<p>13.4. Violação comprovada de propriedade intelectual, sigilo ou conteúdo privado pode gerar multa de até 30% do valor global, dentro dos limites da lei e da proporcionalidade, mais indenização se houver prejuízo maior comprovado.</p>
+
+<h3>14. Comunidade e conduta</h3>
+<p>14.1. Nos grupos, no fórum e na comunidade é obrigatório manter respeito. São proibidos assédio, ameaças, spam, divulgação de dados de terceiros e compartilhamento de acessos.</p>
+<p>14.2. Violações graves podem gerar advertência, restrição proporcional ou encerramento por justa causa, sem retenção abusiva de valores.</p>
+
+<h3>15. Ferramentas de terceiros</h3>
+<p>15.1. A mentoria pode recomendar ferramentas de IA, automação, CRM, hospedagem e pagamento. Licenças, créditos, APIs e assinaturas dessas ferramentas não estão incluídos, salvo se a oferta disser o contrário.</p>
+<p>15.2. Mudanças feitas por esses fornecedores não são controladas pela mentoria, que avisará dependências relevantes.</p>
+
+<h3>16. Proteção de dados (LGPD)</h3>
+<p>16.1. Os dados informados são usados para executar a mentoria, dar suporte, cobrar, emitir documentos fiscais, garantir segurança, cumprir obrigações legais e exercer direitos, conforme a LGPD.</p>
+<p>16.2. Os dados podem ser compartilhados apenas com plataformas necessárias (pagamento, assinatura, hospedagem, área de membros, suporte e videoconferência), com segurança e finalidade definida.</p>
+<p>16.3. Pedidos sobre seus dados podem ser feitos pelo e-mail formulamagneticaa@gmail.com.</p>
+
+<h3>17. Imagem, depoimentos e resultados</h3>
+<p>17.1. O uso publicitário identificável do seu nome, imagem, voz, depoimentos, prints e resultados <b>depende da sua autorização</b>, que é opcional e pode ser revogada. Escolha no final desta página.</p>
+
+<h3>18. Comunicações, imprevistos e disposições finais</h3>
+<p>18.1. As comunicações acontecem pelos contatos informados no cadastro. Mantenha seus dados atualizados.</p>
+<p>18.2. Imprevistos graves serão tratados com cooperação e reagendamento. Se a continuidade ficar inviável, aplicam-se a resolução e a devolução cabíveis.</p>
+<p>18.3. Mudanças importantes de preço, prazo, encontros ou escopo precisam da concordância expressa das partes.</p>
+<p>18.4. Esta adesão não cria sociedade, franquia, representação ou vínculo de emprego.</p>
+<p>18.5. Aplicam-se a legislação brasileira, o Código Civil, o Código de Defesa do Consumidor quando cabível, a LGPD e a Lei de Direitos Autorais. Nenhuma regra deste termo é renúncia a direito irrenunciável. Se uma regra for considerada inválida, as demais continuam valendo.</p>
+<p>18.6. Fica indicado o foro de Juiz de Fora/MG, sem prejuízo do foro do domicílio da mentorada quando a lei garantir.</p>
+<p>18.7. A mentoria pode, a qualquer momento, enviar o contrato completo para assinatura eletrônica com as mesmas condições deste termo.</p>
+
+<h3>Declaração final</h3>
+<p>Declaro que li este termo por completo e que estou ciente da modalidade de <b>3 meses</b>, dos <b>4 encontros individuais</b>, da divisão de 70% para materiais e 30% para serviços, das regras de acesso, suporte, agendamento, pagamento, cancelamento, confidencialidade e propriedade intelectual, e de que não há garantia de faturamento, ressalvados os meus direitos legais.</p>`;
+  },
+};
+
+</script>
+<script>
+/* Central V50 · ENTRADA DAS NOVAS MENTORADAS
+   - Termo de Uso da MEI (3 meses) preenchido com os dados dela: a Central fica travada até ela aceitar.
+     Vale para quem ainda não tem contrato assinado na Autentique. O aceite fica salvo na ficha dela (data, hora, CPF, versão).
+   - Troca de senha obrigatória no primeiro acesso quando a conta foi criada com a senha inicial do cadastro.
+   - "Aulas do Programa": Programa de Aceleração (MagneticasTurbo) e Novembro Turbo, com link direto para cada aula na academia.
+   - Plano de ação vazio mostra "Aguarde, ele será adicionado em breve".
+   - Na visão da mentora: lista de termos aceitos dentro de Contratos. */
+(() => {
+const ACAD = 'https://walleskalima.cademi.com.br';
+const AULAS = [
+  {prod: 'Programa de Aceleração MagneticasTurbo', id: 'prd_356490', mods: [
+    ['Comece por aqui', [[5113508, 'Preencha o formulário']]],
+    ['Missão 01: Construindo sua Base', [[8425937, 'Plano do Negócio (só recebe após o encontro)'], [8426047, 'Base do Digital'], [8426127, 'Explicação detalhada do Plano de Negócio'], [8966091, 'Estrutura para Infoprodutores'], [8966105, 'Como subir um infoproduto na Kiwify']]],
+    ['Missão 02: A Máquina de Lucro', [[8561239, 'Equipe de funcionárias: GenIA (Estrategista) e Julia (Social Media)'], [8561242, 'Gravação ao vivo: Estruturação do Negócio'], [8879252, 'Gravação ao vivo: Criação do Funil (início)'], [8561231, 'Checklist do que precisa'], [8561245, 'Tarefas a serem entregues']]],
+    ['Missão 03: A Oferta que vende', [[8649068, 'Gravação ao vivo: Construção da Oferta']]],
+    ['Missão 04: A Fábrica de Clientes', [[8649072, 'ManyChat'], [8962276, 'Gravação ao vivo (22/06): Estratégias de venda orgânica e tráfego']]],
+    ['Missão 05: Aceleração Orgânica', [[8749963, 'Gravação ao vivo: Criação de conteúdos com IA'], [9033371, 'Criação de conteúdos e criativos com IA']]],
+    ['Desafio Zen', [[9267842, 'Como construir um Plano de Ação no Notion'], [9229871, 'Ganchos para serem utilizados']]],
+    ['Missão 06: Tráfego Pago', [[8582035, 'Configuração da BM completa'], [8582039, 'Página de vendas no Claude + trackeamento'], [9419073, 'Criação de criativos (aula 24/08)'], [8583226, 'Qual campanha eu faço?'], [8584448, 'Analisando métricas'], [8585587, 'Liberação: Mestre ADS'], [8583225, 'Gravação ao vivo: Tráfego'], [9182895, 'Tráfego simplificado + estratégia orgânica']]],
+    ['Missão 07: Ativa IA', [[9215374, 'Criação de ferramentas com Claude + agente de IA com ChatGPT']]],
+  ]},
+  {prod: 'Novembro Turbo', id: 'prd_663428', mods: [
+    ['Destrave Seu Digital', [[10014837, 'Destrave Seu Digital']]],
+    ['Máquina de Vendas', [[10226719, 'Máquina de Vendas']]],
+    ['Tire sua Oferta do Esconderijo', [[10270501, 'Tire sua Oferta do Esconderijo']]],
+    ['Fábrica de Conteúdos com IA', [[10280466, 'Fábrica de Conteúdos com IA']]],
+  ]},
+];
+const ON = window.CXOnboard = {
+  AULAS, ACAD,
+  addM(iso, n) { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00'); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 10); },
+  dados(s) { const a = s?.wl?.diag || {}; const t = s?.termo || {}; const end = [a.rua, a.bairro, [a.cidade, a.uf].filter(Boolean).join('/'), a.cep ? 'CEP ' + a.cep : ''].filter(Boolean).join(', ');
+    const inicio = String(s?.joined || t.inicio || dateISO()).slice(0, 10);
+    return {nome: t.nome || a.nome || s?.name || '', cpf: t.cpf || a.cpf || '', rg: a.rg || '', civil: a.civil || '', endereco: t.endereco || end, email: a.email || s?.email || '', celular: a.celular || s?.phone || '', pj_razao: a.pj_razao || '', pj_cnpj: a.pj_cnpj || '', inicio, fim: String(s?.end || '').slice(0, 10) || ON.addM(inicio, 3)}; },
+  DESDE: '2026-12-01', // só entra no termo quem começou a partir desta data (as meninas antigas seguem como estão)
+  precisa(s) { return mode === 'student' && !!s && !s.termo?.aceito && s.contract !== 'approved' && !s.contractInfo && String(s.joined || '').slice(0, 10) >= ON.DESDE && (!window.__cx || (CX.ready && CX.role === 'student')); },
+  cpfOk(c) { c = String(c || '').replace(/\D/g, ''); if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false; let s = 0; for (let i = 0; i < 9; i++) s += +c[i] * (10 - i); let d = (s * 10) % 11 % 10; if (d !== +c[9]) return false; s = 0; for (let i = 0; i < 10; i++) s += +c[i] * (11 - i); d = (s * 10) % 11 % 10; return d === +c[10]; },
+};
+
+/* ---------- o termo fica salvo na ficha da mentorada ---------- */
+if (window.CX) { if (!CX.STUD_INFO.includes('termo')) CX.STUD_INFO.push('termo');
+  const sf0 = CX.studentFrom; CX.studentFrom = function (id) { const s = sf0(id); const info = CX.rows[id]?.data?.info || {}; s.termo = info.termo || null; return s; }; }
+
+/* ---------- tela do termo (por cima de tudo) ---------- */
+const css = `.on-ov{position:fixed;inset:0;z-index:9000;background:rgba(32,22,43,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.on-box{background:#fff;color:var(--dark,#20162b);max-width:820px;width:100%;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.25);padding:28px 26px;margin:auto}
+.on-box h1{font-size:24px;margin:0 0 6px;color:var(--purple,#660692)}.on-box .on-lead{color:var(--muted,#81778e);margin:0 0 16px}
+.on-terms{border:1px solid var(--line,#ebe5f0);border-radius:14px;padding:4px 18px 14px;max-height:52vh;overflow:auto;background:var(--bg,#faf8fc);font-size:13.5px;line-height:1.6}
+.on-terms h2{font-size:17px;margin:14px 0 2px;color:var(--purple,#660692)}.on-terms h3{font-size:14px;margin:16px 0 4px}.on-terms .tm-sub{color:var(--muted,#81778e);margin:0 0 8px}
+.on-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}@media(max-width:640px){.on-row{grid-template-columns:1fr}}
+.on-box label.on-f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}.on-box input[type=text],.on-box input[type=password]{padding:11px 12px;border:1px solid var(--line,#ebe5f0);border-radius:11px;font:inherit}
+.on-chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:14px}.on-chk input{margin-top:3px;width:18px;height:18px;accent-color:var(--purple,#660692)}
+.on-img{border:1px dashed var(--line,#ebe5f0);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px}.on-img label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.on-btn{width:100%;padding:15px;border:0;border-radius:999px;background:var(--purple,#660692);color:#fff;font:700 15px inherit;cursor:pointer;margin-top:8px}.on-btn:disabled{opacity:.5;cursor:not-allowed}
+.on-err{color:#b3261e;font-size:13px;min-height:18px;margin-top:6px}.on-note{font-size:12px;color:var(--muted,#81778e);margin-top:10px}
+.on-aulas details{border:1px solid var(--line,#ebe5f0);border-radius:14px;background:#fff;margin:8px 0;padding:10px 14px}.on-aulas summary{cursor:pointer;font-weight:700}
+.on-aulas li{margin:6px 0}.on-aulas a{color:var(--purple,#660692);font-weight:600;text-decoration:none}.on-aulas a:hover{text-decoration:underline}
+.on-wait{text-align:center;padding:40px 20px;border:2px dashed var(--line,#ebe5f0);border-radius:20px;background:#fff}.on-wait .big{font-size:48px}`;
+{ const st = document.createElement('style'); st.textContent = css; document.head.append(st); }
+
+ON.termoHTML = s => { const d = ON.dados(s); const falta = !d.nome || !ON.cpfOk(d.cpf) || !d.endereco;
+  return `<div class="on-box" role="dialog" aria-modal="true" aria-labelledby="onT"><h1 id="onT">Antes de começar, leia e aceite o seu termo 💜</h1><p class="on-lead">A sua Central é liberada assim que você aceitar. Leia com calma: aqui estão todas as regras da Mentoria Escala Inteligente.</p>
+  ${falta ? `<div class="on-row"><label class="on-f">Nome completo<input type="text" id="onNome" value="${esc(d.nome)}"></label><label class="on-f">CPF<input type="text" id="onCpf" inputmode="numeric" value="${esc(d.cpf)}" placeholder="000.000.000-00"></label></div><label class="on-f">Endereço completo (rua, número, bairro, cidade/UF e CEP)<input type="text" id="onEnd" value="${esc(d.endereco)}"></label>` : ''}
+  <div class="on-terms" id="onTerms">${MEI_TERMO.html(d)}</div>
+  <div class="on-img"><b>Uso de imagem e depoimentos (opcional, escolha uma):</b><label><input type="radio" name="onImg" value="autorizo"> Autorizo, gratuitamente, o uso do meu nome, imagem, voz, depoimentos, prints e resultados em redes sociais, páginas e anúncios da mentoria, com respeito à verdade e ao contexto.</label><label><input type="radio" name="onImg" value="nao"> Não autorizo o uso publicitário identificável desses materiais.</label></div>
+  <label class="on-chk"><input type="checkbox" id="onOk"> <span>Li o Termo de Uso por completo e concordo com todas as regras da MEI – Mentoria Escala Inteligente (plano de 3 meses).</span></label>
+  <button class="on-btn" id="onGo" disabled>Aceitar e liberar minha Central</button><div class="on-err" id="onErr"></div>
+  <p class="on-note">Ao aceitar, registramos data, hora, nome, CPF, e-mail e a versão do termo. Dúvidas: (32) 98416-9834 ou formulamagneticaa@gmail.com.</p></div>`; };
+ON.mount = () => { const s = me(); const need = ON.precisa(s); let ov = document.getElementById('onTermo');
+  if (!need) { ov?.remove(); return; } if (ov && ov.dataset.sid === s.id) return; ov?.remove();
+  ov = document.createElement('div'); ov.className = 'on-ov'; ov.id = 'onTermo'; ov.dataset.sid = s.id; ov.innerHTML = ON.termoHTML(s); document.body.append(ov);
+  const ok = ov.querySelector('#onOk'), go = ov.querySelector('#onGo'), err = ov.querySelector('#onErr');
+  const upd = () => { go.disabled = !(ok.checked && ov.querySelector('input[name=onImg]:checked')); }; ok.onchange = upd; ov.querySelectorAll('input[name=onImg]').forEach(r => r.onchange = upd);
+  go.onclick = () => { const d = ON.dados(s); const nome = (ov.querySelector('#onNome')?.value ?? d.nome).trim(), cpf = (ov.querySelector('#onCpf')?.value ?? d.cpf).trim(), endereco = (ov.querySelector('#onEnd')?.value ?? d.endereco).trim();
+    if (nome.split(/\s+/).length < 2) return err.textContent = 'Escreva o seu nome completo.'; if (!ON.cpfOk(cpf)) return err.textContent = 'Confira o CPF: ele não parece válido.'; if (endereco.length < 12) return err.textContent = 'Escreva o endereço completo.';
+    const st = db.students.find(x => x.id === s.id); st.termo = {aceito: true, at: new Date().toISOString(), versao: MEI_TERMO.versao, plano: '3 meses', nome, cpf, endereco, email: d.email, inicio: d.inicio, fim: d.fim, imagem: ov.querySelector('input[name=onImg]:checked').value, agente: navigator.userAgent.slice(0, 140)};
+    try { log('student', 'contract', `${nome} aceitou o Termo de Uso da MEI (${MEI_TERMO.versao})`, s.id); } catch (e) { save(); }
+    ov.remove(); toast('Termo aceito! Sua Central está liberada 💜'); page = 'dashboard'; render(); };
+};
+
+/* ---------- troca de senha no primeiro acesso ---------- */
+ON.checkPwd = async () => { if (!window.__cx || CX.role !== 'student' || ON._pw) return; ON._pw = 1;
+  try { const c = CX.conf(); const r = await fetch(`${c.url}/auth/v1/user`, {headers: {apikey: c.key, Authorization: 'Bearer ' + await CX.token()}}); const u = await r.json(); if (!u?.user_metadata?.must_change) return;
+    const ov = document.createElement('div'); ov.className = 'on-ov'; ov.id = 'onPwd'; ov.style.zIndex = 9100;
+    ov.innerHTML = `<div class="on-box" style="max-width:460px"><h1>Crie a sua senha 🔐</h1><p class="on-lead">Você entrou com a senha inicial do cadastro. Para proteger a sua Central, escolha agora uma senha só sua.</p><label class="on-f">Nova senha<input type="password" id="onP1" autocomplete="new-password"></label><div style="height:10px"></div><label class="on-f">Repita a senha<input type="password" id="onP2" autocomplete="new-password"></label><button class="on-btn" id="onPgo">Salvar minha senha</button><div class="on-err" id="onPerr"></div><p class="on-note">Mínimo de 8 caracteres, com letras e números.</p></div>`;
+    document.body.append(ov);
+    ov.querySelector('#onPgo').onclick = async () => { const p1 = ov.querySelector('#onP1').value, p2 = ov.querySelector('#onP2').value, e = ov.querySelector('#onPerr');
+      if (p1.length < 8 || !/[a-z]/i.test(p1) || !/\d/.test(p1)) return e.textContent = 'Use pelo menos 8 caracteres, com letras e números.'; if (p1 !== p2) return e.textContent = 'As senhas não são iguais.'; if (/^magnetica1234$/i.test(p1)) return e.textContent = 'Escolha uma senha diferente da inicial.';
+      try { const r2 = await fetch(`${c.url}/auth/v1/user`, {method: 'PUT', headers: {apikey: c.key, Authorization: 'Bearer ' + await CX.token(), 'Content-Type': 'application/json'}, body: JSON.stringify({password: p1, data: {must_change: false}})}); const j = await r2.json().catch(() => ({})); if (!r2.ok) throw new Error(j.msg || j.message || 'Erro ' + r2.status);
+        ov.remove(); toast('Senha criada! Use ela nos próximos acessos.'); } catch (x) { e.textContent = 'Não consegui salvar: ' + x.message; } };
+  } catch (e) { ON._pw = 0; } };
+
+/* ---------- Aulas do Programa ---------- */
+ON.aulasPage = () => `${header('Aulas do Programa', 'Programa de Aceleração e Novembro Turbo. Clique na aula para assistir na academia (use o mesmo e-mail do seu cadastro).', `<a class="btn" href="${ACAD}/auth/login" target="_blank" rel="noopener">Abrir a academia</a>`)}
+  <div class="card" style="margin-bottom:14px"><b>Como acessar:</b> as aulas ficam na nossa academia (MagneticasFlix). Entre com o mesmo e-mail do cadastro. Se for o primeiro acesso, clique em "Esqueci minha senha" na academia para criar a sua senha. Se aparecer sem acesso, chame o suporte que liberamos.</div>
+  <div class="on-aulas">${AULAS.map(p => `<h3 style="margin:18px 0 6px">▶ ${esc(p.prod)}</h3>${p.mods.map(([m, ls], i) => `<details ${i === 0 ? 'open' : ''}><summary>${esc(m)} <span style="color:var(--muted);font-weight:400">· ${ls.length} aula${ls.length > 1 ? 's' : ''}</span></summary><ol>${ls.map(([id, t]) => `<li><a href="${ACAD}/area/produto/item/${id}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ol></details>`).join('')}`).join('')}</div>`;
+if (!studentMenu.some(x => x[0] === 'aulas')) { const i = studentMenu.findIndex(x => x[0] === 'lessons'); studentMenu.splice(i >= 0 ? i + 1 : 3, 0, ['aulas', '▶', 'Aulas do Programa']); }
+if (typeof adminMenu !== 'undefined' && !adminMenu.some(x => x[0] === 'aulas')) { const i = adminMenu.findIndex(x => x[0] === 'lessons'); adminMenu.splice(i >= 0 ? i + 1 : adminMenu.length, 0, ['aulas', '▶', 'Aulas do Programa']); }
+
+/* ---------- páginas ---------- */
+ON.waitPage = () => `${header('Meus planos de ação', 'O seu plano personalizado, montado a partir do seu diagnóstico.')}<div class="on-wait"><div class="big">⏳</div><h2 style="margin:8px 0">Aguarde, ele será adicionado em breve</h2><p style="color:var(--muted);max-width:520px;margin:0 auto">O seu Plano de Ação está sendo preparado pela Waleska a partir do seu formulário e do primeiro encontro. Enquanto isso, comece pelas <a href="#" onclick="setPage('aulas');return false" style="color:var(--purple);font-weight:700">Aulas do Programa</a>.</p></div>`;
+ON.termosAdmin = () => { const L = db.students.filter(s => s.termo?.aceito); const pend = db.students.filter(s => !s.termo?.aceito && s.contract !== 'approved');
+  return `<div class="card" style="margin-bottom:18px"><h3 style="margin:0 0 8px">📝 Termos de Uso aceitos na Central (${L.length})</h3>${L.length ? `<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:var(--muted)"><th style="padding:6px">Mentorada</th><th style="padding:6px">CPF</th><th style="padding:6px">Aceito em</th><th style="padding:6px">Plano</th><th style="padding:6px">Imagem</th><th style="padding:6px">Versão</th></tr>${L.map(s => `<tr style="border-top:1px solid var(--line)"><td style="padding:6px">${esc(s.termo.nome || s.name)}</td><td style="padding:6px">${esc(s.termo.cpf || '')}</td><td style="padding:6px">${new Date(s.termo.at).toLocaleString('pt-BR')}</td><td style="padding:6px">${esc(s.termo.plano || '3 meses')}</td><td style="padding:6px">${s.termo.imagem === 'autorizo' ? '✅ autoriza' : '🚫 não autoriza'}</td><td style="padding:6px">${esc(s.termo.versao || '')}</td></tr>`).join('')}</table></div>` : '<p style="color:var(--muted);margin:0">Nenhum termo aceito ainda.</p>'}
+  ${pend.length ? `<p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Aguardando aceite (sem contrato assinado): ${pend.map(s => esc(s.name)).join(', ')}</p>` : ''}</div>`; };
+ON.termoCard = s => s?.termo?.aceito ? `<div class="card" style="margin-bottom:16px;border-left:4px solid var(--purple)"><b>✅ Termo de Uso aceito</b> em ${new Date(s.termo.at).toLocaleString('pt-BR')} · plano de 3 meses · versão ${esc(s.termo.versao)}<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--purple);font-weight:700">Ler o termo completo</summary><div class="on-terms" style="max-height:none;margin-top:8px">${MEI_TERMO.html({...ON.dados(s), ...s.termo})}</div></details></div>` : '';
+
+const rp0 = renderPage; renderPage = function () {
+  if (page === 'aulas') return ON.aulasPage();
+  if (mode === 'student' && page === 'boards' && !db.boards.some(b => b.studentId === studentId)) return ON.waitPage();
+  const html = rp0(); if (page === 'contracts' && mode === 'admin') return ON.termosAdmin() + html; if (page === 'contract' && mode === 'student') return ON.termoCard(me()) + html; return html; };
+const r0 = render; render = function () { const out = r0.apply(this, arguments); try { ON.mount(); if (mode === 'student') ON.checkPwd(); } catch (e) { console.warn('termo', e); } return out; };
+})();
+
+</script>
+</body></html>
