@@ -899,7 +899,7 @@ exportDemo=()=>toast('Os dados ficam salvos na nuvem e têm cópia de segurança
 
 CXBoot.start();
 </script><script>
-/* V51 termo de aceite da MEI */
+/* V52 termo de aceite da MEI */
 /* Termo de Aceite e Prestação de Serviços da MEI (Mentoria Escala Inteligente), plano de 3 meses.
    Estrutura baseada no Termo de Aceite MagneticasTurbo da Cademi: registro de aceite eletrônico + condições gerais + declaração final.
    html(d, reg): d = dados da mentorada; reg = registro do aceite (data, IP, navegador...). Sem reg, mostra a prévia antes do aceite. */
@@ -1120,14 +1120,20 @@ const ON = window.CXOnboard = {
     return {nome: t.nome || a.nome || s?.name || '', cpf: t.cpf || a.cpf || '', rg: t.rg || a.rg || '', civil: a.civil || '', endereco: t.endereco || a.endereco || end, email: t.email || a.email || s?.email || '', celular: t.celular || a.celular || s?.phone || '', pj_razao: a.pj_razao || '', pj_cnpj: a.pj_cnpj || '', primeiraCall: pc, fim: pc ? ON.addM(pc, 3) : ''}; },
   DESDE: '2026-12-01', // entram no termo automaticamente as que começaram a partir desta data; as antigas só se a mentora pedir
   precisa(s) { if (mode !== 'student' || !s || s.termo?.aceito || s.contract === 'approved') return false; if (window.__cx && !(CX.ready && CX.role === 'student')) return false;
-    return !!s.termoPedido || (!s.contractInfo && String(s.joined || '').slice(0, 10) >= ON.DESDE); },
+    return !!s.termoPedido || (!s.contractInfo && (s.cadastro || String(s.joined || '').slice(0, 10) >= ON.DESDE)); },
   cpfOk(c) { c = String(c || '').replace(/\D/g, ''); if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false; let s = 0; for (let i = 0; i < 9; i++) s += +c[i] * (10 - i); let d = (s * 10) % 11 % 10; if (d !== +c[9]) return false; s = 0; for (let i = 0; i < 10; i++) s += +c[i] * (11 - i); d = (s * 10) % 11 % 10; return d === +c[10]; },
   async ip() { try { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000); const r = await fetch('https://api.ipify.org?format=json', {signal: ctl.signal}); clearTimeout(t); return (await r.json()).ip || ''; } catch (e) { return ''; } },
 };
 
 /* ---------- o termo fica salvo na ficha da mentorada ---------- */
-if (window.CX) { ['termo', 'termoPedido'].forEach(k => { if (!CX.STUD_INFO.includes(k)) CX.STUD_INFO.push(k); });
+if (typeof CX !== 'undefined') { ['termo', 'termoPedido'].forEach(k => { if (!CX.STUD_INFO.includes(k)) CX.STUD_INFO.push(k); });
+  /* cadastro pelo link aberto: a ficha dela vem da Central (wl_portal) até a WL criar a mentorada */
+  const as0 = CX.assemble; CX.assemble = function () { if (CX.isAdmin()) { const em = new Set(CX.wl.mentors.map(m => String(m.email || '').toLowerCase()));
+      Object.values(CX.portal || {}).forEach(r => { const c = r.content || {}; if (!c.cadastro || CX.wl.mentors.some(m => m.id === r.mentor_id)) return; if (em.has(String(r.email || '').toLowerCase())) return;
+        CX.wl.mentors.push({id: r.mentor_id, name: c.name || r.email, email: r.email, phone: c.diag?.celular || '', start: String(c.cadastroAt || '').slice(0, 10), status: 'Ativa', diagnostico: {answers: c.diag || {}, at: c.cadastroAt}, _cadastro: true}); }); }
+    return as0.apply(this, arguments); };
   const sf0 = CX.studentFrom; CX.studentFrom = function (id) { const s = sf0(id); const info = CX.rows[id]?.data?.info || {}; s.termo = info.termo || null; s.termoPedido = !!info.termoPedido;
+    const pc = CX.portal?.[id]?.content || {}; s.cadastro = !!pc.cadastro; if (pc.diag && !(s.wl.diag && s.wl.diag.cpf)) s.wl.diag = {...pc.diag, ...(s.wl.diag || {})}; if (s.cadastro && !s.joined) s.joined = String(pc.cadastroAt || '').slice(0, 10);
     if (!s.contractInfo) { const pc = ON.primeiraCall(s); s.months = 3; if (pc) { s.joined = pc; if (!s.end) s.end = ON.addM(pc, 3); if (!s.accessUntil) s.accessUntil = s.end; } } return s; }; }
 
 /* ---------- tela do termo (por cima de tudo) ---------- */

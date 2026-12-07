@@ -9470,5 +9470,38 @@ ES.html = () => SO.estudio(); ES.views = {viewWeek, viewApprove, viewReview, vie
   window.WL_TEST = {Niche: () => window.Niche, PC, ContentIn: () => window.ContentIn, Radar, RadarIn, MC, CX38, Bday, ChargeFin, Act39, Sync, Guard40, MForm, Contract, CPay, CSign, CWin, CMulta, CT, CTPL, CL, Extenso, FinAuto, FinCal, FinCat, FinDash, MentPay, Mentor, ProdAccess, PlanAll, Sync, Merge, PlanDiff, DBR, PlanCal, PlanX, Boards, PayLinks, Privacy, Plan, Access, Trend, Invite, Goals, Hub, IG, GLive, AdsPull, LeadIn, get, today, Del, Team, Academy, Dates, ChangeLog, Routine, Record, Links, CalAll, TeamPlan, Dreams, ContentLib, Strat, Traffic, Wealth, Rules, Strategies, Leads, Templates, Portal, AI, Kiwify, Recur, Auth, Users, db: () => db, Store, Data, Boards, Canvas, App, Migrate, Fin, Goals, Mentor, Routine, Cloud, Search, Notices, Kanban, Backup, Files, CSV, Personal, Diag};
 })();
 </script>
+<script>
+/* V52 · Link de cadastro das mentoradas: cada cadastro (tabela wl_cadastro) vira mentorada + formulário + contrato em rascunho,
+   igual ao formulário de entrada. A mentorada é criada com o mesmo código da Central dela, para as duas ficarem ligadas. */
+(() => {
+  if (typeof MForm === 'undefined' || typeof Cloud === 'undefined') return;
+  const ing0 = MForm.ingest;
+  MForm.ingest = p => {
+    const inv = p.invite || {}; const a = p.answers || {};
+    if (inv.origem === 'cadastro' && inv.mentorId) {
+      const em = String(a.email || '').toLowerCase();
+      const ex = get('mentors', inv.mentorId) || col('mentors').find(x => !x.deleted && String(x.email || '').toLowerCase() === em);
+      if (ex && ex.formAt) return false; // já recebido antes
+      if (!ex) Data.create('mentors', {id: inv.mentorId, name: a.nome, email: em, phone: a.celular, instagram: a.instagram, start: today(), origem: 'Link de cadastro'});
+      else if (ex.id !== inv.mentorId) inv.mentorId = ex.id;
+    }
+    return ing0(p);
+  };
+  let busy = false;
+  async function pull() {
+    if (busy || !Cloud.on()) return; busy = true;
+    try {
+      const rows = await Cloud.api(`wl_cadastro?owner_id=eq.${Cloud.owner()}&order=created_at.asc&limit=200&select=id,mentor_id,email,nome,answers,aceite,created_at`);
+      if (!rows?.length) return;
+      const before = MForm.fresh.length;
+      for (const r of rows) { try { MForm.ingest({k: 'cadastro', invite: {mentorId: r.mentor_id, contractId: '', name: r.nome, programa: 'Mentoria Escala Inteligente', origem: 'cadastro'}, answers: r.answers || {}, aceite: r.aceite || {}}); } catch (e) { console.warn('cadastro', e); } }
+      if (MForm.fresh.length > before) { const l = MForm.fresh.splice(0); Store.saveNow(); UI.toast(`🆕 ${l.join(', ')} se cadastrou pelo link: a ficha, o formulário e o contrato em rascunho estão na WL`); if (['contracts', 'mentors', 'mentor'].includes(App.route?.area)) App.render(); }
+    } catch (e) { console.warn('cadastro', e.message); } finally { busy = false; }
+  }
+  window.WLCadastro = {pull};
+  setTimeout(pull, 8000); setInterval(pull, 5 * 60e3);
+})();
+
+</script>
 </body>
 </html>
