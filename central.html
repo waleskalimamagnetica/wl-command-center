@@ -899,7 +899,6 @@ exportDemo=()=>toast('Os dados ficam salvos na nuvem e têm cópia de segurança
 
 CXBoot.start();
 </script><script>
-/* V52 termo de aceite da MEI */
 /* Termo de Aceite e Prestação de Serviços da MEI (Mentoria Escala Inteligente), plano de 3 meses.
    Estrutura baseada no Termo de Aceite MagneticasTurbo da Cademi: registro de aceite eletrônico + condições gerais + declaração final.
    html(d, reg): d = dados da mentorada; reg = registro do aceite (data, IP, navegador...). Sem reg, mostra a prévia antes do aceite. */
@@ -1215,6 +1214,123 @@ const rp0 = renderPage; renderPage = function () {
   if (page === 'contract' && mode === 'student') { const s = me(); if (!s.contractInfo) html = html.replace('>undefined<', '>4<').replace(/<span>Início<\/span><b>[^<]*<\/b>/, `<span>Início</span><b>${ON.primeiraCall(s) ? ON.primeiraCall(s).split('-').reverse().join('/') : 'Na 1ª call'}</b>`).replace(/<span>Encerramento<\/span><b>[^<]*<\/b>/, `<span>Encerramento</span><b>${ON.primeiraCall(s) ? ON.addM(ON.primeiraCall(s), 3).split('-').reverse().join('/') : '3 meses após a 1ª call'}</b>`).replace('O contrato ainda está sendo preparado pela mentora.', s.termo?.aceito ? 'A sua participação está formalizada pelo Termo de Aceite eletrônico.' : 'O contrato ainda está sendo preparado pela mentora.'); return ON.termoCard(s) + html; }
   return html; };
 const r0 = render; render = function () { const out = r0.apply(this, arguments); try { ON.mount(); } catch (e) { console.warn('termo', e); } return out; };
+})();
+
+</script>
+<script>
+/* Central V53 · CENTRAL SIMPLES DA MENTORADA
+   O menu da aluna passou de 17 itens para 7, e cada um abre por abas:
+   Início · Meu plano de ação · Aulas · Materiais e ferramentas · Encontros · Falar com a Waleska · Minha conta.
+   - Início mostra um único "próximo passo" e 3 botões grandes: agendar call, grupo do WhatsApp, enviar para correção.
+   - Saíram do menu da aluna: Comunidade, Meus projetos, Resultados e redes, Minha agenda, Notificações (fica o sino no topo).
+     Nada foi apagado: os dados continuam guardados.
+   - Na visão da mentora: o link do grupo de WhatsApp de cada mentorada é colocado em Mentoradas. */
+(() => {
+const AGENDA_PADRAO = 'https://calendar.app.google/9tyeX4zohd6M22VU6';
+const SP = window.CXSimples = {tab: {}};
+if (typeof CX !== 'undefined' && !CX.STUD_INFO.includes('grupo')) CX.STUD_INFO.push('grupo');
+if (typeof CX !== 'undefined') { const sf = CX.studentFrom; CX.studentFrom = function (id) { const s = sf(id); s.grupo = CX.rows[id]?.data?.info?.grupo || ''; return s; }; }
+
+SP.agenda = s => s?.wl?.booking || db.settings?.calendarUrl || AGENDA_PADRAO;
+SP.grupo = s => String(s?.grupo || s?.wl?.group || '').trim();
+SP.dt = x => x ? String(x).slice(0, 10).split('-').reverse().join('/') : '';
+SP.reunioes = s => { const hoje = dateISO(); const L = db.meetings.filter(m => m.studentId === s.id && m.date); return {feitas: L.filter(m => m.date <= hoje).length, prox: L.filter(m => m.date >= hoje && !m.done).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))[0]}; };
+SP.abrir = url => { if (url) window.open(url, '_blank', 'noopener'); };
+
+/* ---------- estilo ---------- */
+{ const st = document.createElement('style'); st.textContent = `
+.sp-hero{background:linear-gradient(135deg,var(--purple,#660692),#9b3fc9);color:#fff;border-radius:24px;padding:26px 24px;margin-bottom:16px}
+.sp-hero h1{margin:0 0 4px;font-size:26px;color:#fff}.sp-hero p{margin:0;color:#fff!important;opacity:.92}
+.sp-meet .banner{display:none}
+.sp-next{background:#fff;border:2px solid var(--purple,#660692);border-radius:20px;padding:20px;margin-bottom:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.sp-next .tag{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--purple,#660692);text-transform:uppercase}
+.sp-next h2{margin:4px 0;font-size:20px}.sp-next p{margin:0;color:var(--muted,#81778e)}.sp-next .grow{flex:1;min-width:220px}
+.sp-go{background:var(--purple,#660692);color:#fff;border:0;border-radius:999px;padding:14px 22px;font:700 15px inherit;cursor:pointer;white-space:nowrap}
+.sp-big{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}@media(max-width:760px){.sp-big{grid-template-columns:1fr}}
+.sp-big button{background:#fff;border:1px solid var(--line,#ebe5f0);border-radius:18px;padding:18px;text-align:left;cursor:pointer;font:inherit;display:flex;gap:12px;align-items:center}
+.sp-big button:hover{border-color:var(--purple,#660692);box-shadow:0 8px 24px rgba(102,6,146,.08)}.sp-big .ic{font-size:28px}.sp-big b{display:block;font-size:15px}.sp-big small{color:var(--muted,#81778e)}
+.sp-big button.off{opacity:.6}
+.sp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}@media(max-width:760px){.sp-stats{grid-template-columns:1fr}}
+.sp-stats div{background:#fff;border:1px solid var(--line,#ebe5f0);border-radius:16px;padding:14px 16px}.sp-stats small{color:var(--muted,#81778e);display:block}.sp-stats b{font-size:18px}
+.sp-how{background:#fff;border:1px solid var(--line,#ebe5f0);border-radius:16px;padding:12px 16px}.sp-how summary{cursor:pointer;font-weight:700}
+.sp-how ol{margin:10px 0 4px;padding-left:20px;line-height:1.9}
+.sp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;padding:6px;background:#fff;border:1px solid var(--line,#ebe5f0);border-radius:999px;width:fit-content;max-width:100%}
+.sp-tabs button{border:0;background:transparent;border-radius:999px;padding:10px 16px;font:600 14px inherit;cursor:pointer;color:var(--muted,#81778e)}
+.sp-tabs button.on{background:var(--purple,#660692);color:#fff}
+.sp-title{margin:0 0 4px;font-size:24px}.sp-sub{margin:0 0 14px;color:var(--muted,#81778e)}
+.sp-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}@media(max-width:760px){.sp-two{grid-template-columns:1fr}}
+.sp-two .card{display:flex;flex-direction:column;gap:8px}.sp-two .card p{margin:0;color:var(--muted,#81778e)}
+.sp-grp td,.sp-grp th{padding:8px;border-top:1px solid var(--line,#ebe5f0);text-align:left;vertical-align:middle}.sp-grp input{width:100%;padding:9px 10px;border:1px solid var(--line,#ebe5f0);border-radius:10px;font:inherit}
+`; document.head.append(st); }
+
+/* ---------- menu da mentorada: 7 itens ---------- */
+const MENU = [['dashboard', '🏠', 'Início'], ['boards', '✅', 'Meu plano de ação'], ['aulas', '▶', 'Aulas'], ['materiais', '🧰', 'Materiais e ferramentas'], ['meetings', '📅', 'Encontros'], ['falar', '💬', 'Falar com a Waleska'], ['conta', '👤', 'Minha conta']];
+studentMenu.splice(0, studentMenu.length, ...MENU);
+// na visão da mentora sai só a Comunidade (pedido dela); o resto continua
+if (typeof adminMenu !== 'undefined') { const i = adminMenu.findIndex(x => x[0] === 'forum' || x[0] === 'community'); if (i >= 0) adminMenu.splice(i, 1); }
+// página antiga -> item do menu que fica aceso
+SP.GRUPO = {lessons: 'aulas', library: 'materiais', tools: 'materiais', prompts: 'materiais', support: 'falar', contract: 'conta', diagnosis: 'conta', notifications: 'conta', rewards: 'conta', calendar: 'meetings', projects: 'conta', finance: 'conta'};
+SP.TABS = {
+  aulas: [['programa', 'Programa de Aceleração', null], ['trilhas', 'Trilhas da Academia MEI', 'lessons']],
+  materiais: [['library', 'Materiais', 'library'], ['tools', 'Ferramentas', 'tools'], ['prompts', 'Prompts de IA', 'prompts']],
+  conta: [['contract', 'Termo e contrato', 'contract'], ['diagnosis', 'Meu formulário', 'diagnosis'], ['notifications', 'Avisos', 'notifications'], ['rewards', 'Indique e ganhe', 'rewards']],
+};
+SP.setTab = (hub, t) => { SP.tab[hub] = t; subPage = null; render(); window.scrollTo(0, 0); };
+SP.tabsHTML = hub => { const L = SP.TABS[hub]; const cur = SP.tab[hub] || L[0][0]; return `<div class="sp-tabs" role="tablist">${L.map(([id, label]) => `<button role="tab" class="${id === cur ? 'on' : ''}" onclick="CXSimples.setTab('${hub}','${id}')">${label}</button>`).join('')}</div>`; };
+
+/* ---------- Início ---------- */
+SP.inicio = () => { const s = me(); const first = String(s.name || '').split(' ')[0]; const r = SP.reunioes(s); const ag = SP.agenda(s); const gr = SP.grupo(s);
+  const temPlano = db.boards.some(b => b.studentId === s.id); const pend = temPlano ? db.tasks.filter(t => db.boards.some(b => b.id === t.boardId && b.studentId === s.id) && t.status !== 'done').length : 0;
+  let nx;
+  if (!r.feitas && !r.prox) nx = {tag: 'Seu próximo passo', t: 'Agende a sua primeira call com a Waleska', p: 'A sua mentoria de 3 meses começa nessa call. Escolha o melhor dia e horário.', b: 'Agendar agora', a: `CXSimples.abrir('${esc(ag)}')`};
+  else if (r.prox && !r.feitas) nx = {tag: 'Sua primeira call está marcada', t: `${SP.dt(r.prox.date)}${r.prox.time ? ' às ' + esc(r.prox.time) : ''}`, p: 'Enquanto isso, assista à Missão 01 do Programa de Aceleração.', b: 'Ir para as aulas', a: "setPage('aulas')"};
+  else if (!temPlano) nx = {tag: 'Seu próximo passo', t: 'Assista às aulas da Missão 01', p: 'O seu plano de ação está sendo preparado e aparece aqui em breve.', b: 'Ir para as aulas', a: "setPage('aulas')"};
+  else nx = {tag: 'Seu próximo passo', t: pend ? `Você tem ${pend} tarefa${pend > 1 ? 's' : ''} no seu plano` : 'Seu plano está em dia! 🎉', p: pend ? 'Faça uma de cada vez. Quando terminar, marque como feita.' : 'Mande para correção o que você produziu.', b: pend ? 'Abrir meu plano' : 'Enviar para correção', a: pend ? "setPage('boards')" : "openModal('support')"};
+  const fim = s.end || ''; const total = s.meetings || 4;
+  return `<div class="sp-hero"><h1>Olá, ${esc(first)}! 💜</h1><p>Tudo da sua mentoria em um só lugar, sem complicação.</p></div>
+  <div class="sp-next"><div class="grow"><div class="tag">${nx.tag}</div><h2>${nx.t}</h2><p>${nx.p}</p></div><button class="sp-go" onclick="${nx.a}">${nx.b} →</button></div>
+  <div class="sp-big">
+    <button onclick="CXSimples.abrir('${esc(ag)}')"><span class="ic">📅</span><span><b>Agendar call</b><small>Escolha dia e horário</small></span></button>
+    <button class="${gr ? '' : 'off'}" onclick="${gr ? `CXSimples.abrir('${esc(gr)}')` : "toast('O link do seu grupo chega em breve 💜')"}"><span class="ic">💬</span><span><b>Meu grupo no WhatsApp</b><small>${gr ? 'Tire dúvidas no dia a dia' : 'Em breve'}</small></span></button>
+    <button onclick="openModal('support')"><span class="ic">📤</span><span><b>Enviar para correção</b><small>Mande link, arquivo ou dúvida</small></span></button>
+  </div>
+  <div class="sp-stats"><div><small>Encontros realizados</small><b>${Math.min(r.feitas, total)} de ${total}</b></div><div><small>Próximo encontro</small><b>${r.prox ? SP.dt(r.prox.date) + (r.prox.time ? ' · ' + esc(r.prox.time) : '') : 'Nenhum marcado'}</b></div><div><small>Sua mentoria vai até</small><b>${fim ? SP.dt(fim) : '3 meses após a 1ª call'}</b></div></div>
+  <details class="sp-how"><summary>Como funciona a mentoria (1 minuto de leitura)</summary><ol>
+    <li><b>Agende as calls</b>: são 4 encontros com a Waleska, 2 no primeiro mês e 1 em cada mês seguinte. Agende sempre dentro do mês.</li>
+    <li><b>Siga o seu plano de ação</b>: ele mostra o que fazer, uma tarefa de cada vez.</li>
+    <li><b>Assista às aulas</b> do Programa de Aceleração na ordem das missões.</li>
+    <li><b>Mande para correção</b> o que produzir, por aqui ou no seu grupo do WhatsApp. Respostas de segunda a sexta, das 11h às 17h.</li></ol></details>`; };
+
+/* ---------- Encontros ---------- */
+SP.encontrosTopo = s => { const r = SP.reunioes(s); const total = s.meetings || 4; return `<div class="sp-next" style="margin-bottom:16px"><div class="grow"><div class="tag">Encontros: ${Math.min(r.feitas, total)} de ${total} realizados</div><h2>Agende a sua call</h2><p>2 encontros no 1º mês, 1 no 2º e 1 no 3º. Encontro não agendado dentro do mês não acumula. Chegue com o seu plano de ação aberto.</p></div><button class="sp-go" onclick="CXSimples.abrir('${esc(SP.agenda(s))}')">Abrir a agenda →</button></div>`; };
+
+/* ---------- Falar com a Waleska ---------- */
+SP.falar = s => { const gr = SP.grupo(s); return `<h1 class="sp-title">Falar com a Waleska</h1><p class="sp-sub">Escolha o jeito mais fácil para você. Atendimento de segunda a sexta, das 11h às 17h, com primeira resposta em até 24 horas úteis.</p>
+  <div class="sp-two"><div class="card"><h2 style="margin:0">📤 Mandar por aqui</h2><p>Para correções: mande o link, o arquivo ou a dúvida e acompanhe a resposta nesta página.</p><button class="sp-go" style="align-self:flex-start" onclick="openModal('support')">Enviar para correção</button></div>
+  <div class="card"><h2 style="margin:0">💬 Meu grupo no WhatsApp</h2><p>Para dúvidas rápidas do dia a dia, com a Waleska e a equipe.</p>${gr ? `<button class="sp-go" style="align-self:flex-start;background:#1f9d55" onclick="CXSimples.abrir('${esc(gr)}')">Abrir meu grupo</button>` : '<p><b>O link do seu grupo chega em breve.</b></p>'}</div></div>
+  <h3 style="margin:8px 0">Minhas solicitações</h3>`; };
+
+/* ---------- visão da mentora: links dos grupos ---------- */
+SP.grupos = () => { const L = db.students.filter(s => s.active !== false); return `<div class="card" style="margin-bottom:18px"><h3 style="margin:0 0 4px">💬 Grupos de WhatsApp das mentoradas</h3><p style="margin:0 0 8px;color:var(--muted);font-size:13px">Cole o link do grupo de cada uma (https://chat.whatsapp.com/...). Aparece para ela no Início e em "Falar com a Waleska".</p>
+  <div style="overflow:auto"><table class="sp-grp" style="width:100%;border-collapse:collapse;font-size:13px">${L.map(s => `<tr><td style="width:34%"><b>${esc(s.name)}</b>${!s.grupo && s.wl?.group ? '<br><small style="color:var(--muted)">link vindo da WL</small>' : ''}</td><td><input id="spg_${s.id}" value="${esc(s.grupo || s.wl?.group || '')}" placeholder="https://chat.whatsapp.com/..."></td><td style="width:90px"><button class="btn soft sm" onclick="CXSimples.salvarGrupo('${s.id}')">Salvar</button></td></tr>`).join('')}</table></div></div>`; };
+SP.salvarGrupo = id => { const v = document.getElementById('spg_' + id)?.value.trim() || ''; if (v && !/^https:\/\//.test(v)) return toast('Cole o link completo, começando com https://'); const s = db.students.find(x => x.id === id); if (!s) return; s.grupo = v; save(); toast('Link do grupo salvo 💜'); };
+
+/* ---------- roteamento ---------- */
+const rpBase = renderPage;
+SP.sub = pg => { const old = page; page = pg; try { return rpBase(); } finally { page = old; } };
+renderPage = function () {
+  if (mode !== 'student') { const h = rpBase(); return page === 'students' ? SP.grupos() + h : h; }
+  const s = me();
+  if (page === 'dashboard') return SP.inicio();
+  if (page === 'aulas') { const t = SP.tab.aulas || 'programa'; return SP.tabsHTML('aulas') + (t === 'programa' ? rpBase() : SP.sub('lessons')); }
+  if (SP.TABS[page]) { const L = SP.TABS[page]; const t = SP.tab[page] || L[0][0]; const pg = (L.find(x => x[0] === t) || L[0])[2]; let h = SP.sub(pg); if (pg === 'contract' && s.termo?.aceito && !s.contractInfo) h = h.replace('>Aguardando contrato<', '>Termo aceito<'); return SP.tabsHTML(page) + h; }
+  if (page === 'meetings') return `<div class="sp-meet">${SP.encontrosTopo(s)}${rpBase()}</div>`;
+  if (page === 'falar') { const lst = SP.sub('support').replace(/^[\s\S]*?<div class="grid two">/, '<div class="grid two">'); return SP.falar(s) + (db.support.some(x => x.studentId === studentId) ? lst : '<p style="color:var(--muted)">Nenhuma solicitação ainda.</p>'); }
+  return rpBase();
+};
+const r0 = render; render = function () { const out = r0.apply(this, arguments);
+  try { if (mode === 'student') { const alvo = SP.GRUPO[page]; if (alvo) document.querySelectorAll('.sidebar .nav').forEach(b => { if ((b.getAttribute('onclick') || '').includes(`setPage('${alvo}')`)) b.classList.add('active'); }); } } catch (e) {}
+  return out; };
 })();
 
 </script>
