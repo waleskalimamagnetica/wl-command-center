@@ -90,7 +90,7 @@ a.btn{text-decoration:none}
 @media(max-width:700px){.cx-steps,.cx-qa{grid-template-columns:1fr}.cx-adminbar{font-size:13px}.mm-stage{height:62vh}.cx-cats{grid-template-columns:repeat(2,1fr)}}
 .brand small{letter-spacing:1px!important;font-size:8.5px!important}
 @media(max-width:700px){.banner{flex-direction:column;align-items:flex-start}.banner h1{font-size:24px}.cx-login-art{padding:84px 22px 26px}.cx-login-art h1{font-size:24px;margin:10px 0 6px}.cx-login-art p,.cx-login-feats{display:none}.mm-head{gap:6px}.mm-title{font-size:18px}.cx-count b{font-size:32px}}
-</style></head><body><div id="app"></div><script>
+</style><link rel="manifest" href="central.webmanifest"><meta name="theme-color" content="#660692"><link rel="apple-touch-icon" href="central-icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Central"></head><body><div id="app"></div><script>
 
 /* Central Magnética V38 · conectada à WL Command (Supabase). */
 const KEY='mei_magnetica_demo_v1';const dateISO=()=>new Date().toISOString().slice(0,10);const plusDays=(n)=>{let d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString('pt-BR'):'A definir';const money=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});const uid=()=>Math.random().toString(36).slice(2,11);const initials=s=>(s||'M').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
@@ -1268,6 +1268,8 @@ SP.abrir = url => { if (url) window.open(url, '_blank', 'noopener'); };
 .sp-mat button{background:#fff;border:1px solid var(--line,#ebe5f0);border-radius:22px;padding:24px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:8px;min-height:220px}
 .sp-mat button:hover{border-color:var(--purple,#660692);box-shadow:0 10px 30px rgba(102,6,146,.1)}.sp-mat .ic{font-size:40px}.sp-mat b{font-size:18px}.sp-mat small{color:var(--muted,#81778e);font-size:14px;line-height:1.5}.sp-mat .go{margin-top:auto;color:var(--purple,#660692);font-weight:700}
 .sp-busca{width:100%;margin:4px 0 6px}
+.sp-hl{border:2px solid var(--purple,#660692)!important}
+.sp-inst{display:inline-flex;gap:6px;align-items:center;margin-top:10px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:8px 14px;font:600 13px inherit;cursor:pointer}
 .sp-grp td,.sp-grp th{padding:8px;border-top:1px solid var(--line,#ebe5f0);text-align:left;vertical-align:middle}.sp-grp input{width:100%;padding:9px 10px;border:1px solid var(--line,#ebe5f0);border-radius:10px;font:inherit}
 `; document.head.append(st); }
 
@@ -1281,7 +1283,7 @@ SP.GRUPO = {infomag: 'infomag', lessons: 'aulas', library: 'materiais', tools: '
 SP.TABS = {
   aulas: [['programa', 'Programa de Aceleração', null], ['trilhas', 'Trilhas da Academia MEI', 'lessons']],
   materiais: [['library', 'Materiais', 'library'], ['tools', 'Ferramentas', 'tools'], ['prompts', 'Prompts de IA', 'prompts']],
-  conta: [['contract', 'Termo e contrato', 'contract'], ['diagnosis', 'Meu formulário', 'diagnosis'], ['notifications', 'Avisos', 'notifications'], ['rewards', 'Indique e ganhe', 'rewards']],
+  conta: [['contract', 'Termo e contrato', 'contract'], ['diagnosis', 'Meu formulário', 'diagnosis'], ['instalar', '📲 Baixar o aplicativo', null], ['notifications', 'Avisos', 'notifications'], ['rewards', 'Embaixadora Black', 'rewards']],
 };
 SP.setTab = (hub, t) => { SP.tab[hub] = t; subPage = null; render(); window.scrollTo(0, 0); };
 SP.tabsHTML = hub => { const L = SP.TABS[hub]; const cur = SP.tab[hub] || L[0][0]; return `<div class="sp-tabs" role="tablist">${L.map(([id, label]) => `<button role="tab" class="${id === cur ? 'on' : ''}" onclick="CXSimples.setTab('${hub}','${id}')">${label}</button>`).join('')}</div>`; };
@@ -1295,7 +1297,7 @@ SP.inicio = () => { const s = me(); const first = String(s.name || '').split(' '
   else if (!temPlano) nx = {tag: 'Seu próximo passo', t: 'Assista às aulas da Missão 01', p: 'O seu plano de ação está sendo preparado e aparece aqui em breve.', b: 'Ir para as aulas', a: "setPage('aulas')"};
   else nx = {tag: 'Seu próximo passo', t: pend ? `Você tem ${pend} tarefa${pend > 1 ? 's' : ''} no seu plano` : 'Seu plano está em dia! 🎉', p: pend ? 'Faça uma de cada vez. Quando terminar, marque como feita.' : 'Mande para correção o que você produziu.', b: pend ? 'Abrir meu plano' : 'Enviar para correção', a: pend ? "setPage('boards')" : "openModal('support')"};
   const fim = s.end || ''; const total = s.meetings || 4;
-  return `<div class="sp-hero"><h1>Olá, ${esc(first)}! 💜</h1><p>Tudo da sua mentoria em um só lugar, sem complicação.</p></div>
+  return `<div class="sp-hero"><h1>Olá, ${esc(first)}! 💜</h1><p>Tudo da sua mentoria em um só lugar, sem complicação.</p>${SP.instalado() ? '' : `<button class="sp-inst" onclick="CXSimples.tab.conta='instalar';setPage('conta')">📲 Baixar o aplicativo</button>`}</div>
   <div class="sp-next"><div class="grow"><div class="tag">${nx.tag}</div><h2>${nx.t}</h2><p>${nx.p}</p></div><button class="sp-go" onclick="${nx.a}">${nx.b} →</button></div>
   <div class="sp-big">
     <button onclick="CXSimples.abrir('${esc(ag)}')"><span class="ic">📅</span><span><b>Agendar call</b><small>Escolha dia e horário</small></span></button>
@@ -1358,6 +1360,30 @@ SP.INFOMAG = 'https://app.infomagnetico.com.br';
 SP.infomag = () => `<div class="sp-hero"><h1>✨ InfoMagnético</h1><p>O aplicativo com tudo para você criar, vender e acompanhar o seu negócio digital.</p></div>
   <div class="sp-next"><div class="grow"><div class="tag">Abrir o aplicativo</div><h2>Entre no InfoMagnético</h2><p>Ele abre numa aba nova. Use o e-mail e a senha do seu acesso ao InfoMagnético. Se ainda não tem acesso ou esqueceu a senha, fale com a Waleska.</p></div><button class="sp-go" onclick="CXSimples.abrir('${SP.INFOMAG}')">Abrir o InfoMagnético →</button></div>`;
 
+
+/* ---------- Embaixadora Black sem o Mapa da conquista (por enquanto) ---------- */
+SP.semMapa = h => { try { const d = document.createElement('div'); d.innerHTML = h; d.querySelectorAll('.card').forEach(c => { const t = c.querySelector(':scope > h2'); if (t && /Mapa da conquista/i.test(t.textContent)) c.remove(); }); return d.innerHTML; } catch (e) { return h; } };
+
+/* ---------- Baixar o aplicativo (celular e computador) ---------- */
+SP.deferred = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); SP.deferred = e; });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw-central.js', {scope: './central.html'}).catch(() => {});
+SP.instalado = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+SP.instalarJa = async () => { if (!SP.deferred) return toast('Siga o passo a passo do seu aparelho abaixo 💜'); SP.deferred.prompt(); const r = await SP.deferred.userChoice.catch(() => null); SP.deferred = null; if (r?.outcome === 'accepted') toast('Prontinho! A Central foi instalada 💜'); render(); };
+SP.instalar = () => { const ua = navigator.userAgent; const ios = /iPhone|iPad|iPod/i.test(ua); const and = /Android/i.test(ua);
+  if (SP.instalado()) return `<div class="sp-next"><div class="grow"><div class="tag">Tudo certo</div><h2>Você já está usando o aplicativo 🎉</h2><p>A Central está instalada neste aparelho.</p></div></div>`;
+  return `<h1 class="sp-title">📲 Baixar o aplicativo</h1><p class="sp-sub">Instale a Central Magnética no celular ou no computador e abra com um toque, como um aplicativo. Não ocupa espaço e não precisa de loja.</p>
+  ${SP.deferred ? `<div class="sp-next"><div class="grow"><div class="tag">Mais rápido</div><h2>Instalar com um clique</h2><p>O seu navegador permite instalar direto.</p></div><button class="sp-go" onclick="CXSimples.instalarJa()">Instalar agora →</button></div>` : ''}
+  <div class="sp-two">
+   <div class="card ${ios ? 'sp-hl' : ''}"><h2 style="margin:0">🍎 iPhone</h2><ol class="mt-steps"><li>Abra a Central no <b>Safari</b>.</li><li>Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Role e toque em <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>. Pronto: o ícone aparece junto dos seus apps.</li></ol></div>
+   <div class="card ${and ? 'sp-hl' : ''}"><h2 style="margin:0">🤖 Android</h2><ol class="mt-steps"><li>Abra a Central no <b>Chrome</b>.</li><li>Toque nos <b>3 pontinhos</b> no canto de cima.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme. O ícone aparece na sua tela.</li></ol></div>
+   <div class="card ${!ios && !and ? 'sp-hl' : ''}"><h2 style="margin:0">💻 Computador</h2><ol class="mt-steps"><li>Abra a Central no <b>Chrome</b> ou no <b>Edge</b>.</li><li>Na barra de endereço, clique no ícone de <b>instalar</b> (um monitor com uma setinha).</li><li>Ou abra o menu (3 pontinhos) › <b>Transmitir, salvar e compartilhar</b> › <b>Instalar página como app</b>.</li><li>Ela abre numa janela própria e fica no menu Iniciar ou no Dock.</li></ol></div>
+   <div class="card"><h2 style="margin:0">💡 Dica</h2><p>Depois de instalar, entre com o mesmo e-mail e senha. Tudo o que você faz fica salvo na sua conta e a Waleska acompanha de perto.</p></div>
+  </div>`; };
+
+/* ---------- aviso de salvamento mais claro ---------- */
+if (typeof CX !== 'undefined' && CX.paintStatus) { const ps0 = CX.paintStatus; CX.paintStatus = function () { ps0.apply(this, arguments); const el = document.getElementById('cxStatus'); if (el && CX.status === 'salvo') { el.textContent = '✓ Tudo salvo'; el.title = 'Tudo o que é feito aqui fica guardado na conta e aparece para a Waleska na Central e na WL.'; } }; }
+
 /* ---------- roteamento ---------- */
 const rpBase = renderPage;
 SP.sub = pg => { const old = page; page = pg; try { return rpBase(); } finally { page = old; } };
@@ -1368,7 +1394,7 @@ renderPage = function () {
   const s = me();
   if (page === 'dashboard') return SP.barraMentora(s) + SP.inicio();
   if (page === 'aulas') { const t = SP.tab.aulas || 'programa'; return SP.tabsHTML('aulas') + (t === 'programa' ? rpBase() : SP.sub('lessons')); }
-  if (SP.TABS[page]) { const L = SP.TABS[page]; const t = SP.tab[page] || L[0][0]; const pg = (L.find(x => x[0] === t) || L[0])[2]; let h = SP.sub(pg); if (pg === 'contract' && s.termo?.aceito && !s.contractInfo) h = h.replace('>Aguardando contrato<', '>Termo aceito<'); return SP.tabsHTML(page) + h; }
+  if (SP.TABS[page]) { const L = SP.TABS[page]; const t = SP.tab[page] || L[0][0]; const pg = (L.find(x => x[0] === t) || L[0])[2]; if (!pg && t === 'instalar') return SP.tabsHTML(page) + SP.instalar(); let h = SP.sub(pg); if (pg === 'rewards') h = SP.semMapa(h); if (pg === 'contract' && s.termo?.aceito && !s.contractInfo) h = h.replace('>Aguardando contrato<', '>Termo aceito<'); return SP.tabsHTML(page) + h; }
   if (page === 'meetings') return `<div class="sp-meet">${SP.encontrosTopo(s)}${SP.agendaEmbed(s)}${rpBase()}</div>`;
   if (page === 'falar') { const lst = SP.sub('support').replace(/^[\s\S]*?<div class="grid two">/, '<div class="grid two">'); return SP.barraMentora(s) + SP.falar(s) + (db.support.some(x => x.studentId === studentId) ? lst : '<p style="color:var(--muted)">Nenhuma solicitação ainda.</p>'); }
   return rpBase();
