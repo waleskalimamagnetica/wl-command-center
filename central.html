@@ -1260,16 +1260,24 @@ SP.abrir = url => { if (url) window.open(url, '_blank', 'noopener'); };
 .sp-title{margin:0 0 4px;font-size:24px}.sp-sub{margin:0 0 14px;color:var(--muted,#81778e)}
 .sp-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}@media(max-width:760px){.sp-two{grid-template-columns:1fr}}
 .sp-two .card{display:flex;flex-direction:column;gap:8px}.sp-two .card p{margin:0;color:var(--muted,#81778e)}
+.sp-acc summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp-acc summary::before{content:'▸';color:var(--purple,#660692)}.sp-acc[open] summary::before{content:'▾'}
+.sp-acc input,.sp-grpbox input,#spAgenda{width:100%;padding:9px 10px;border:1px solid var(--line,#ebe5f0);border-radius:10px;font:inherit}
+.sp-grpbox{border:1px dashed var(--purple,#660692);border-radius:14px;padding:12px;margin:12px 0;background:#fbf7ff;font-size:13.5px}
+.sp-adm{background:#fff7e0;border:1px solid #f1dc9c;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}.sp-adm .sp-grpbox{background:#fff;margin:8px 0 0}
+.sp-mat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:860px){.sp-mat{grid-template-columns:1fr}}
+.sp-mat button{background:#fff;border:1px solid var(--line,#ebe5f0);border-radius:22px;padding:24px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:8px;min-height:220px}
+.sp-mat button:hover{border-color:var(--purple,#660692);box-shadow:0 10px 30px rgba(102,6,146,.1)}.sp-mat .ic{font-size:40px}.sp-mat b{font-size:18px}.sp-mat small{color:var(--muted,#81778e);font-size:14px;line-height:1.5}.sp-mat .go{margin-top:auto;color:var(--purple,#660692);font-weight:700}
+.sp-busca{width:100%;margin:4px 0 6px}
 .sp-grp td,.sp-grp th{padding:8px;border-top:1px solid var(--line,#ebe5f0);text-align:left;vertical-align:middle}.sp-grp input{width:100%;padding:9px 10px;border:1px solid var(--line,#ebe5f0);border-radius:10px;font:inherit}
 `; document.head.append(st); }
 
 /* ---------- menu da mentorada: 7 itens ---------- */
-const MENU = [['dashboard', '🏠', 'Início'], ['boards', '✅', 'Meu plano de ação'], ['aulas', '▶', 'Aulas'], ['materiais', '🧰', 'Materiais e ferramentas'], ['meetings', '📅', 'Encontros'], ['falar', '💬', 'Falar com a Waleska'], ['conta', '👤', 'Minha conta']];
+const MENU = [['dashboard', '🏠', 'Início'], ['boards', '✅', 'Meu plano de ação'], ['aulas', '▶', 'Aulas'], ['materiais', '🧰', 'Materiais e ferramentas'], ['meetings', '📅', 'Encontros'], ['falar', '💬', 'Falar com a Waleska'], ['conta', '👤', 'Minha conta'], ['infomag', '✨', 'InfoMagnético']];
 studentMenu.splice(0, studentMenu.length, ...MENU);
 // na visão da mentora sai só a Comunidade (pedido dela); o resto continua
 if (typeof adminMenu !== 'undefined') { const i = adminMenu.findIndex(x => x[0] === 'forum' || x[0] === 'community'); if (i >= 0) adminMenu.splice(i, 1); }
 // página antiga -> item do menu que fica aceso
-SP.GRUPO = {lessons: 'aulas', library: 'materiais', tools: 'materiais', prompts: 'materiais', support: 'falar', contract: 'conta', diagnosis: 'conta', notifications: 'conta', rewards: 'conta', calendar: 'meetings', projects: 'conta', finance: 'conta'};
+SP.GRUPO = {infomag: 'infomag', lessons: 'aulas', library: 'materiais', tools: 'materiais', prompts: 'materiais', support: 'falar', contract: 'conta', diagnosis: 'conta', notifications: 'conta', rewards: 'conta', calendar: 'meetings', projects: 'conta', finance: 'conta'};
 SP.TABS = {
   aulas: [['programa', 'Programa de Aceleração', null], ['trilhas', 'Trilhas da Academia MEI', 'lessons']],
   materiais: [['library', 'Materiais', 'library'], ['tools', 'Ferramentas', 'tools'], ['prompts', 'Prompts de IA', 'prompts']],
@@ -1311,26 +1319,488 @@ SP.falar = s => { const gr = SP.grupo(s); return `<h1 class="sp-title">Falar com
   <h3 style="margin:8px 0">Minhas solicitações</h3>`; };
 
 /* ---------- visão da mentora: links dos grupos ---------- */
-SP.grupos = () => { const L = db.students.filter(s => s.active !== false); return `<div class="card" style="margin-bottom:18px"><h3 style="margin:0 0 4px">💬 Grupos de WhatsApp das mentoradas</h3><p style="margin:0 0 8px;color:var(--muted);font-size:13px">Cole o link do grupo de cada uma (https://chat.whatsapp.com/...). Aparece para ela no Início e em "Falar com a Waleska".</p>
-  <div style="overflow:auto"><table class="sp-grp" style="width:100%;border-collapse:collapse;font-size:13px">${L.map(s => `<tr><td style="width:34%"><b>${esc(s.name)}</b>${!s.grupo && s.wl?.group ? '<br><small style="color:var(--muted)">link vindo da WL</small>' : ''}</td><td><input id="spg_${s.id}" value="${esc(s.grupo || s.wl?.group || '')}" placeholder="https://chat.whatsapp.com/..."></td><td style="width:90px"><button class="btn soft sm" onclick="CXSimples.salvarGrupo('${s.id}')">Salvar</button></td></tr>`).join('')}</table></div></div>`; };
-SP.salvarGrupo = id => { const v = document.getElementById('spg_' + id)?.value.trim() || ''; if (v && !/^https:\/\//.test(v)) return toast('Cole o link completo, começando com https://'); const s = db.students.find(x => x.id === id); if (!s) return; s.grupo = v; save(); toast('Link do grupo salvo 💜'); };
+SP.grupos = () => { const L = db.students.filter(s => s.active !== false); const n = L.filter(s => SP.grupo(s)).length; return `<details class="card sp-acc" style="margin-top:18px"><summary><b>💬 Grupos de WhatsApp das mentoradas</b> <small style="color:var(--muted)">${n} de ${L.length} com link · clique para abrir</small></summary><p style="margin:10px 0 8px;color:var(--muted);font-size:13px">Cole o link do grupo de cada uma (https://chat.whatsapp.com/...). Aparece para ela no Início e em "Falar com a Waleska". Também dá para colocar dentro da área dela, em ⚙ Gerenciar.</p>
+  <div style="overflow:auto"><table class="sp-grp" style="width:100%;border-collapse:collapse;font-size:13px">${L.map(s => `<tr><td style="width:34%"><b>${esc(s.name)}</b>${!s.grupo && s.wl?.group ? '<br><small style="color:var(--muted)">link vindo da WL</small>' : ''}</td><td><input id="spg_${s.id}" value="${esc(s.grupo || s.wl?.group || '')}" placeholder="https://chat.whatsapp.com/..."></td><td style="width:90px"><button class="btn soft sm" onclick="CXSimples.salvarGrupo('${s.id}')">Salvar</button></td></tr>`).join('')}</table></div>${SP.agendaAdmin()}</details>`; };
+SP.salvarGrupo = id => { const v = document.getElementById('spg_' + id)?.value.trim() || ''; if (v && !/^https:\/\//.test(v)) return toast('Cole o link completo, começando com https://'); const s = db.students.find(x => x.id === id); if (!s) return; s.grupo = v; save(); toast('Link do grupo salvo 💜'); if (modal === 'manageStudent') render(); };
+
+
+/* ---------- link do grupo dentro da área de cada mentorada ---------- */
+SP.campoGrupo = s => `<div class="sp-grpbox"><b>💬 Grupo de WhatsApp da ${esc(String(s.name || '').split(' ')[0])}</b><div style="display:flex;gap:8px;margin-top:6px"><input id="spg_${s.id}" value="${esc(SP.grupo(s))}" placeholder="https://chat.whatsapp.com/..."><button class="btn sm" onclick="CXSimples.salvarGrupo('${s.id}')">Salvar</button></div><small style="color:var(--muted)">Aparece para ela no Início e em "Falar com a Waleska".</small></div>`;
+SP.barraMentora = s => (typeof CX !== 'undefined' && CX.isAdmin && CX.isAdmin()) ? `<div class="sp-adm">👀 Você está vendo a área da ${esc(String(s.name || '').split(' ')[0])} como mentora. ${SP.campoGrupo(s)}</div>` : '';
+if (typeof renderModal === 'function') { const rm0 = renderModal; renderModal = function () { let h = rm0.apply(this, arguments); try { if (modal === 'manageStudent') { const s = getStudent(modalPayload); if (s && h) { const i = h.lastIndexOf('</div></div>'); if (i > 0) h = h.slice(0, i) + SP.campoGrupo(s) + h.slice(i); } } } catch (e) {} return h; }; }
+
+/* ---------- agenda do Google dentro da Central ---------- */
+SP.embedURL = u => { u = String(u || ''); if (!/calendar\.google\.com\/calendar\/appointments\/schedules\//.test(u)) return ''; return u.includes('gv=true') ? u : u + (u.includes('?') ? '&' : '?') + 'gv=true'; };
+SP.agendaEmbed = s => { const e = SP.embedURL(db.settings?.calendarEmbed || SP.agenda(s)); return e ? `<div class="card" style="margin-bottom:16px;padding:8px"><iframe src="${esc(e)}" style="border:0;width:100%;height:640px;border-radius:12px" loading="lazy" title="Agenda da Waleska"></iframe></div>` : ''; };
+SP.agendaAdmin = () => `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px"><b>📅 Agenda que aparece para as mentoradas</b><p style="margin:4px 0 8px;color:var(--muted);font-size:13px">Para a agenda aparecer dentro da Central (sem abrir outra página), abra o seu link de agendamento no navegador, copie o endereço completo da barra (começa com https://calendar.google.com/calendar/appointments/schedules/...) e cole aqui.</p><div style="display:flex;gap:8px"><input id="spAgenda" value="${esc(db.settings?.calendarEmbed || db.settings?.calendarUrl || AGENDA_PADRAO)}"><button class="btn soft sm" onclick="CXSimples.salvarAgenda()">Salvar</button></div></div>`;
+SP.salvarAgenda = () => { const v = document.getElementById('spAgenda')?.value.trim() || ''; if (v && !/^https:\/\//.test(v)) return toast('Cole o link completo, começando com https://'); db.settings ||= {}; db.settings.calendarUrl = v; db.settings.calendarEmbed = SP.embedURL(v) ? v : ''; save(); toast(SP.embedURL(v) ? 'Agenda salva: ela já aparece dentro da Central 💜' : 'Link salvo. Para aparecer dentro da Central, use o endereço completo do Google.'); };
+
+/* ---------- Materiais: primeiro os 3 cartões ---------- */
+SP.matHome = () => `<h1 class="sp-title">Materiais e ferramentas</h1><p class="sp-sub">Escolha por onde começar.</p><div class="sp-mat">
+  <button onclick="CXSimples.setTab('materiais','library')"><span class="ic">📚</span><b>Biblioteca Magnética</b><small>Guias, modelos e scripts prontos para copiar: oferta, página, conteúdo, venda, tráfego e IA.</small><span class="go">Abrir →</span></button>
+  <button onclick="CXSimples.setTab('materiais','tools')"><span class="ic">🧰</span><b>Ferramentas Magnéticas</b><small>Calculadoras de meta e de preço, construtor de funil e mapa mental.</small><span class="go">Abrir →</span></button>
+  <button onclick="CXSimples.setTab('materiais','prompts')"><span class="ic">🤖</span><b>Prompts de IA</b><small>Comandos prontos para usar no ChatGPT ou no Claude e ganhar tempo.</small><span class="go">Abrir →</span></button></div>`;
+const sp0 = setPage; setPage = function (p) { if (p === 'materiais') SP.tab.materiais = undefined; if (p === 'aulas') SP.q = ''; return sp0.apply(this, arguments); };
+
+/* ---------- Aulas com busca ---------- */
+SP.q = '';
+SP.norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+if (window.CXOnboard) { const O = window.CXOnboard; O.aulasPage = () => { const q = SP.norm(SP.q); const A = O.AULAS, ACAD = O.ACAD;
+  const blocos = A.map(p => { const mods = p.mods.map(([m, ls]) => [m, q ? ls.filter(([, t]) => SP.norm(t + ' ' + m).includes(q)) : ls]).filter(([, ls]) => ls.length);
+    return mods.length ? `<h3 style="margin:18px 0 6px">▶ ${esc(p.prod)}</h3>${mods.map(([m, ls], i) => `<details ${q || i === 0 ? 'open' : ''}><summary>${esc(m)} <span style="color:var(--muted);font-weight:400">· ${ls.length} aula${ls.length > 1 ? 's' : ''}</span></summary><ol>${ls.map(([id, t]) => `<li><a href="${ACAD}/area/produto/item/${id}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ol></details>`).join('')}` : ''; }).join('');
+  return `${header('Aulas do Programa', 'Programa de Aceleração e Novembro Turbo. Clique na aula para assistir na academia.', `<a class="btn" href="${ACAD}/auth/login" target="_blank" rel="noopener">Abrir a academia</a>`)}
+  <div class="card" style="margin-bottom:12px"><b>Como acessar:</b> entre na academia com o mesmo e-mail do cadastro. No primeiro acesso, clique em "Esqueci minha senha" para criar a sua. Se aparecer sem acesso, fale com a Waleska que a gente libera.</div>
+  <input class="input sp-busca" placeholder="🔎 Pesquisar aula (ex.: oferta, tráfego, Kiwify, IA)" value="${esc(SP.q)}" oninput="CXSimples.q=this.value;clearTimeout(window._spq);window._spq=setTimeout(()=>{render();const i=document.querySelector('.sp-busca');i&&(i.focus(),i.setSelectionRange(i.value.length,i.value.length))},250)">
+  <div class="on-aulas">${blocos || '<p style="color:var(--muted);margin-top:14px">Nenhuma aula com essa palavra. Tente outra.</p>'}</div>`; }; }
+
+/* ---------- InfoMagnético ---------- */
+SP.INFOMAG = 'https://app.infomagnetico.com.br';
+SP.infomag = () => `<div class="sp-hero"><h1>✨ InfoMagnético</h1><p>O aplicativo com tudo para você criar, vender e acompanhar o seu negócio digital.</p></div>
+  <div class="sp-next"><div class="grow"><div class="tag">Abrir o aplicativo</div><h2>Entre no InfoMagnético</h2><p>Ele abre numa aba nova. Use o e-mail e a senha do seu acesso ao InfoMagnético. Se ainda não tem acesso ou esqueceu a senha, fale com a Waleska.</p></div><button class="sp-go" onclick="CXSimples.abrir('${SP.INFOMAG}')">Abrir o InfoMagnético →</button></div>`;
 
 /* ---------- roteamento ---------- */
 const rpBase = renderPage;
 SP.sub = pg => { const old = page; page = pg; try { return rpBase(); } finally { page = old; } };
 renderPage = function () {
-  if (mode !== 'student') { const h = rpBase(); return page === 'students' ? SP.grupos() + h : h; }
+  if (mode !== 'student') { const h = rpBase(); return page === 'students' ? h + SP.grupos() : h; }
+  if (page === 'infomag') return SP.infomag();
+  if (page === 'materiais' && !SP.tab.materiais) return SP.matHome();
   const s = me();
-  if (page === 'dashboard') return SP.inicio();
+  if (page === 'dashboard') return SP.barraMentora(s) + SP.inicio();
   if (page === 'aulas') { const t = SP.tab.aulas || 'programa'; return SP.tabsHTML('aulas') + (t === 'programa' ? rpBase() : SP.sub('lessons')); }
   if (SP.TABS[page]) { const L = SP.TABS[page]; const t = SP.tab[page] || L[0][0]; const pg = (L.find(x => x[0] === t) || L[0])[2]; let h = SP.sub(pg); if (pg === 'contract' && s.termo?.aceito && !s.contractInfo) h = h.replace('>Aguardando contrato<', '>Termo aceito<'); return SP.tabsHTML(page) + h; }
-  if (page === 'meetings') return `<div class="sp-meet">${SP.encontrosTopo(s)}${rpBase()}</div>`;
-  if (page === 'falar') { const lst = SP.sub('support').replace(/^[\s\S]*?<div class="grid two">/, '<div class="grid two">'); return SP.falar(s) + (db.support.some(x => x.studentId === studentId) ? lst : '<p style="color:var(--muted)">Nenhuma solicitação ainda.</p>'); }
+  if (page === 'meetings') return `<div class="sp-meet">${SP.encontrosTopo(s)}${SP.agendaEmbed(s)}${rpBase()}</div>`;
+  if (page === 'falar') { const lst = SP.sub('support').replace(/^[\s\S]*?<div class="grid two">/, '<div class="grid two">'); return SP.barraMentora(s) + SP.falar(s) + (db.support.some(x => x.studentId === studentId) ? lst : '<p style="color:var(--muted)">Nenhuma solicitação ainda.</p>'); }
   return rpBase();
 };
 const r0 = render; render = function () { const out = r0.apply(this, arguments);
   try { if (mode === 'student') { const alvo = SP.GRUPO[page]; if (alvo) document.querySelectorAll('.sidebar .nav').forEach(b => { if ((b.getAttribute('onclick') || '').includes(`setPage('${alvo}')`)) b.classList.add('active'); }); } } catch (e) {}
   return out; };
+})();
+
+</script>
+<script>
+/* Central V54 · BIBLIOTECA MAGNÉTICA COMPLETA
+   Cada material agora tem o conteúdo escrito dentro da Central: o que é, por que importa, passo a passo,
+   modelo pronto para copiar, exemplo e checklist. Nada é gravado no banco: o texto vem daqui e aparece
+   sempre que o material não tiver um texto próprio. Se a mentora editar e salvar um material, vale o que ela salvou. */
+(() => {
+if (typeof CXM === 'undefined') return;
+const S = (t, h) => `<section class="mt-sec"><h3>${t}</h3>${h}</section>`;
+const P = (...a) => a.map(x => `<p>${x}</p>`).join('');
+const OL = a => `<ol class="mt-steps">${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
+const UL = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
+const CK = a => `<ul class="mt-check">${a.map(x => `<li>☐ ${x}</li>`).join('')}</ul>`;
+const TPL = (titulo, txt) => `<div class="mt-tpl"><div class="mt-tpl-h"><b>${titulo}</b><button class="btn soft sm" onclick="CXBib.copiar(this)">Copiar</button></div><pre>${txt.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre></div>`;
+const DICA = t => `<div class="mt-dica">💡 ${t}</div>`;
+const NEXT = (t, pg) => `<div class="mt-next">👉 <b>Próximo passo:</b> ${t}${pg ? ` <button class="btn sm" onclick="closeModal();setPage('${pg}')">Ir agora</button>` : ''}</div>`;
+
+const B = [];
+const add = (id, cat, type, title, desc, tempo, html, alias) => B.push({id, cat, type, title, desc, tempo, html, alias: alias || []});
+
+/* ===================== PRODUTO E OFERTA ===================== */
+add('mat_oferta', 'produto', 'Checklist', 'Checklist da oferta irresistível', 'Promessa, bônus, garantia, preço e ancoragem em uma página.', '15 min',
+S('O que é', P('Oferta não é só o produto. É o pacote completo que a cliente recebe: a <b>promessa</b> (a transformação), o <b>produto</b>, os <b>bônus</b>, a <b>garantia</b>, o <b>preço</b> e o <b>prazo</b>. Quando a oferta está clara, o conteúdo e o anúncio ficam muito mais fáceis de fazer.'))
++ S('Por que importa', P('A maioria das pessoas não deixa de comprar por causa do preço, e sim porque não entendeu o que vai receber ou não acreditou que funciona para ela. A oferta resolve as duas coisas.'))
++ S('Monte a sua em 6 passos', OL([
+  '<b>Promessa em uma frase:</b> "Eu ajudo [quem] a [resultado] em [prazo] sem [o que ela mais odeia]". Ex.: "Eu ajudo mães que trabalham fora a organizar a rotina da casa em 21 dias sem gastar com diarista".',
+  '<b>Entregável principal:</b> liste o que ela recebe de verdade (aulas, encontros, planilhas, grupo). Seja concreta: "8 aulas curtas de até 15 minutos" vende mais que "curso completo".',
+  '<b>Bônus que resolvem objeções:</b> cada bônus deve derrubar um "mas". Ex.: "mas eu não tenho tempo" vira o bônus "Rotina de 15 minutos por dia".',
+  '<b>Garantia:</b> no digital, o mínimo é o direito de 7 dias (Código de Defesa do Consumidor, art. 49). Deixe isso escrito com clareza: tira o medo de comprar.',
+  '<b>Preço com ancoragem:</b> mostre o valor de tudo somado e depois o preço real. Ofereça parcelamento e mostre o valor da parcela.',
+  '<b>Prazo ou motivo para agir agora:</b> turma com data, bônus que sai em X dias, preço de lançamento. Só use prazo verdadeiro.'
+]))
++ TPL('Modelo da oferta (copie e preencha)', `PROMESSA: Eu ajudo [público] a [resultado] em [prazo] sem [dor/obstáculo].
+PARA QUEM É: [3 características da cliente ideal]
+PARA QUEM NÃO É: [1 ou 2 perfis que não vão aproveitar]
+O QUE VOCÊ RECEBE:
+1) [entregável principal + formato + tamanho]
+2) [entregável 2]
+3) [entregável 3]
+BÔNUS:
+- Bônus 1: [nome] (derruba a objeção: "[objeção]")
+- Bônus 2: [nome] (derruba a objeção: "[objeção]")
+GARANTIA: [7 dias ou mais] + como pedir
+PREÇO: de R$ [valor somado] por R$ [preço] ou [N]x de R$ [parcela]
+PRAZO: [data ou condição real]`)
++ S('Checklist final', CK(['A promessa cabe em uma frase e tem um resultado que dá para enxergar', 'Cada bônus responde a uma objeção real', 'A garantia está escrita e é fácil de entender', 'O preço aparece também em parcelas', 'Existe um motivo verdadeiro para comprar agora', 'Uma amiga leu e conseguiu explicar a oferta de volta']))
++ DICA('Pergunte a 3 clientes ou seguidoras: "o que te impediria de comprar isso hoje?". As respostas viram os seus bônus.')
++ NEXT('use a Calculadora de preço e margem para conferir se o preço fecha a conta.', 'materiais'));
+
+add('mat_escada', 'produto', 'Guia', 'Escada de valor do infoproduto', 'Do produto de entrada à mentoria: como organizar a sua esteira.', '12 min',
+S('O que é', P('Escada de valor (ou esteira de produtos) é a sequência de ofertas que leva a cliente de uma compra pequena até a sua oferta mais completa. Cada degrau entrega um resultado e prepara para o próximo.'))
++ S('Os 4 degraus', `<div class="mt-grid">
+  <div><b>1. Gratuito</b><small>Conteúdo, isca digital, aula ao vivo.</small><p>Objetivo: ganhar confiança e o contato dela.</p></div>
+  <div><b>2. Entrada (R$ 7 a R$ 47)</b><small>E-book, minicurso, planilha, desafio.</small><p>Objetivo: transformar seguidora em cliente.</p></div>
+  <div><b>3. Principal (R$ 97 a R$ 997)</b><small>Curso, programa, comunidade.</small><p>Objetivo: entregar a transformação principal.</p></div>
+  <div><b>4. Premium (R$ 1.000+)</b><small>Mentoria, acompanhamento, serviço feito para ela.</small><p>Objetivo: acompanhar de perto quem quer ir mais rápido.</p></div></div>`)
++ S('Como montar a sua', OL([
+  'Escreva o resultado final que a sua cliente mais deseja (o topo da escada).',
+  'Quebre esse resultado em 3 etapas menores. Cada etapa pode virar um degrau.',
+  'Comece pelo degrau 2 ou 3: <b>um produto bem vendido vale mais que cinco produtos parados</b>.',
+  'Conecte os degraus: no fim de cada produto, convide para o próximo com uma condição especial para quem já é cliente.',
+  'Revise a cada 3 meses com base em quem comprou o quê.'
+]))
++ TPL('Minha escada (preencha)', `RESULTADO FINAL QUE ELA QUER:
+DEGRAU 1 (gratuito): [nome] -> entrega:
+DEGRAU 2 (entrada, R$ ___): [nome] -> entrega:
+DEGRAU 3 (principal, R$ ___): [nome] -> entrega:
+DEGRAU 4 (premium, R$ ___): [nome] -> entrega:
+COMO CONVIDO DO 2 PARA O 3:
+COMO CONVIDO DO 3 PARA O 4: `)
++ DICA('Order bump (oferta extra no checkout) e upsell (oferta logo após a compra) são formas simples de subir o ticket sem criar um funil novo. A Kiwify e a Hotmart têm essas opções.')
++ NEXT('conte qual é o seu degrau principal no próximo encontro: é por ele que a gente começa.'));
+
+add('mat_ideia', 'produto', 'Guia', 'Como validar a ideia do seu infoproduto', 'Antes de gravar qualquer aula: teste se as pessoas querem e pagam.', '10 min',
+S('Por que validar', P('O erro mais caro é passar meses gravando um curso que ninguém compra. Validar é descobrir, em poucos dias, se existe gente com a dor e disposta a pagar pela solução.'))
++ S('Passo a passo', OL([
+  '<b>Liste 3 ideias</b> que unem o que você sabe, o que as pessoas te perguntam e o que já vendem no seu nicho.',
+  '<b>Pesquise a concorrência:</b> procure o tema na Hotmart, na Kiwify e no Instagram. Concorrência é bom sinal: mostra que existe mercado.',
+  '<b>Converse com 10 pessoas</b> do seu público (direct, WhatsApp). Pergunte da dor, não do produto: "qual é a sua maior dificuldade com X?".',
+  '<b>Faça uma caixinha de perguntas</b> e uma enquete nos stories sobre o tema.',
+  '<b>Pré-venda:</b> ofereça uma turma fundadora com preço especial e data de início. Se vender, você grava sabendo exatamente o que o público quer.'
+]))
++ TPL('Roteiro de conversa de validação', `Oi, [nome]! Tudo bem? Estou preparando um material sobre [tema] e queria muito ouvir você, porque vi que [motivo].
+1) Hoje, qual é a sua maior dificuldade com [tema]?
+2) O que você já tentou para resolver?
+3) Se isso estivesse resolvido, o que mudaria na sua vida?
+4) Você já pagou por algum curso ou serviço sobre isso? Quanto?
+Muito obrigada! Sua resposta vai me ajudar demais 💜`)
++ S('Sinais de que a ideia está validada', CK(['Pelo menos 5 pessoas descreveram a mesma dor com palavras parecidas', 'Alguém perguntou "quando vai ter?" ou "quanto custa?"', 'A pré-venda teve as primeiras compras', 'Você sabe explicar o produto em uma frase'])));
+
+/* ===================== PÁGINA E COPY ===================== */
+add('mat_pagina', 'pagina', 'Modelo', 'Estrutura de página de vendas', 'Dobra por dobra: headline, prova, oferta, FAQ e chamada para ação.', '20 min',
+S('A ordem que funciona', P('Uma página de vendas responde, em ordem, às perguntas que passam na cabeça da cliente: "isso é para mim?", "funciona?", "o que eu recebo?", "quanto custa?" e "e se eu não gostar?".'))
++ S('As 10 dobras', OL([
+  '<b>Headline + subheadline:</b> a promessa principal e para quem é. Botão de compra já aqui.',
+  '<b>Identificação:</b> descreva a situação atual dela ("você já se sentiu...").',
+  '<b>O problema verdadeiro:</b> por que o que ela tentou até agora não funcionou.',
+  '<b>A solução:</b> apresente o seu produto como o caminho.',
+  '<b>O que ela recebe:</b> módulos, aulas, materiais, com o benefício de cada um.',
+  '<b>Prova:</b> depoimentos, prints, números (sempre com autorização de quem aparece).',
+  '<b>Quem é você:</b> história curta e por que você pode ensinar isso.',
+  '<b>Oferta e preço:</b> bônus, ancoragem, parcelamento e botão.',
+  '<b>Garantia:</b> prazo e como pedir.',
+  '<b>Perguntas frequentes + último chamado:</b> responda às 5 objeções mais comuns e repita o botão.'
+]))
++ TPL('Esqueleto de texto para a página', `[HEADLINE] Como [resultado desejado] mesmo que [obstáculo], em [prazo]
+[SUBHEADLINE] O método [nome] para [público] que [situação].
+[BOTÃO] Quero começar agora
+
+Você se identifica?
+- [dor 1]
+- [dor 2]
+- [dor 3]
+
+Não é culpa sua. O problema é que [explicação do problema real].
+
+Apresento o [nome do produto]: [o que é em 1 frase].
+
+O que você recebe:
+- [módulo/entregável 1]: [benefício]
+- [módulo/entregável 2]: [benefício]
+
+Quem já passou por aqui: [depoimentos autorizados]
+
+Quem sou eu: [história curta]
+
+Tudo isso de R$ [ancoragem] por [N]x de R$ [parcela] ou R$ [preço] à vista.
+Garantia de [7] dias: se não for para você, devolvemos 100%.
+
+Perguntas frequentes:
+- Por quanto tempo tenho acesso?
+- Preciso de experiência?
+- Como recebo o acesso?
+[BOTÃO] Quero garantir minha vaga`)
++ DICA('Faça a página primeiro em texto (no Docs ou no Notion) e só depois monte o visual. Texto bom em página simples vende mais que página bonita com texto fraco.')
++ NEXT('use os Prompts de IA de copy para escrever a primeira versão de cada dobra.', 'materiais'));
+
+add('mat_headlines', 'pagina', 'Modelo', 'Banco de headlines', 'Modelos de títulos que chamam atenção e geram clique.', '8 min',
+S('Como usar', P('A headline é a primeira coisa lida no post, no anúncio e na página. Escolha 3 modelos abaixo, troque as partes entre colchetes e teste qual gera mais clique ou comentário.'))
++ TPL('20 modelos prontos', `1. Como [resultado] sem [sacrifício]
+2. [Número] erros que impedem você de [resultado]
+3. O que ninguém te conta sobre [tema]
+4. Pare de [hábito ruim] se você quer [resultado]
+5. Eu [resultado] em [prazo]. Veja o que eu fiz
+6. [Público]: isso vai mudar o jeito que você [ação]
+7. O jeito mais simples de [resultado] mesmo começando do zero
+8. Você não precisa de [coisa cara/difícil] para [resultado]
+9. Por que [crença comum] está te atrapalhando
+10. O passo a passo que eu usaria para [resultado] se começasse hoje
+11. [Número] ferramentas gratuitas para [tarefa]
+12. Se você [situação], leia isso antes de [decisão]
+13. A diferença entre quem [resultado] e quem não consegue
+14. Faça isso antes de [ação comum] (e economize [benefício])
+15. O guia para [público] que quer [resultado] sem [medo]
+16. [Resultado] em [prazo]: o plano completo
+17. Ninguém fala disso, mas [verdade do nicho]
+18. Teste rápido: você está cometendo este erro com [tema]?
+19. O que eu faria diferente se começasse [tema] de novo
+20. [Pergunta que a cliente se faz todo dia]?`)
++ S('Regras de ouro', UL(['Seja específica: números e prazos aumentam a curiosidade.', 'Fale com uma pessoa só ("você"), nunca com "todo mundo".', 'Prometa só o que você entrega. Nada de "fique rica" ou ganhos garantidos.', 'Teste 2 versões da mesma ideia e fique com a que performar melhor.'])));
+
+add('mat_bio', 'pagina', 'Modelo', 'Bio do Instagram que converte', 'Em 4 linhas: quem você ajuda, como, prova e chamada para ação.', '7 min',
+S('A estrutura', OL(['<b>Nome do perfil</b> com palavra-chave do nicho (ex.: "Ana | Organização da Casa"): ajuda a ser encontrada na busca.', '<b>Linha 1:</b> quem você ajuda e qual resultado.', '<b>Linha 2:</b> como (seu método ou diferencial).', '<b>Linha 3:</b> prova ou autoridade (anos de experiência, alunas, conquista real).', '<b>Linha 4:</b> chamada para ação apontando para o link.']))
++ TPL('Modelo de bio', `[Nome] | [Nicho]
+Ajudo [público] a [resultado] ✨
+Com o método [nome] / de um jeito [diferencial]
++[número] alunas | [credencial]
+👇 [Ação]: [isca ou produto]`)
++ S('Checklist', CK(['Foto de rosto, com boa luz e fundo limpo', 'O link leva para uma página só, com no máximo 3 opções', 'Destaques: Comece aqui, Depoimentos, Produto, Sobre mim', 'Fixe 3 posts: quem é você, prova, oferta'])));
+
+/* ===================== INSTAGRAM ===================== */
+add('mat_calendario', 'instagram', 'Planilha', 'Calendário de 30 dias de conteúdo', 'Pilares, formatos e ganchos para um mês inteiro.', '15 min',
+S('Os 4 pilares', `<div class="mt-grid"><div><b>Atrair</b><p>Conteúdo para quem ainda não te conhece: dicas rápidas, erros comuns, tendências.</p></div><div><b>Conectar</b><p>Sua história, bastidores, valores, rotina.</p></div><div><b>Educar</b><p>Ensino de verdade: passo a passo, tutoriais, carrosséis.</p></div><div><b>Vender</b><p>Prova, oferta, depoimentos, quebra de objeções.</p></div></div>`)
++ S('O mês pronto (5 posts por semana)', `<table class="mt-table"><tr><th>Dia</th><th>Semana 1</th><th>Semana 2</th><th>Semana 3</th><th>Semana 4</th></tr>
+<tr><td>Seg</td><td>Reels: erro comum</td><td>Reels: mito x verdade</td><td>Reels: antes e depois</td><td>Reels: dica rápida</td></tr>
+<tr><td>Ter</td><td>Carrossel: passo a passo</td><td>Carrossel: checklist</td><td>Carrossel: guia</td><td>Carrossel: perguntas frequentes</td></tr>
+<tr><td>Qua</td><td>Stories: bastidores</td><td>Stories: enquete</td><td>Stories: caixinha</td><td>Stories: rotina</td></tr>
+<tr><td>Qui</td><td>Reels: sua história</td><td>Reels: opinião forte</td><td>Reels: tendência adaptada</td><td>Reels: resultado de cliente</td></tr>
+<tr><td>Sex</td><td>Post de venda leve</td><td>Depoimento</td><td>Quebra de objeção</td><td>Oferta direta</td></tr></table>`)
++ TPL('Planejamento semanal (copie para o Notion ou Docs)', `SEMANA DE __/__ A __/__
+Tema da semana:
+Seg | Reels | Gancho: | CTA:
+Ter | Carrossel | Título: | CTA:
+Qua | Stories | Sequência:
+Qui | Reels | Gancho: | CTA:
+Sex | Venda | Oferta: | CTA:
+Métrica da semana (seguidores, alcance, cliques no link): `)
++ DICA('Grave em lote: separe 2 horas na semana para gravar todos os Reels de uma vez. Consistência vem de rotina, não de inspiração.')
++ NEXT('peça no Laboratório de prompts "30 ideias de Reels" e encaixe no calendário.', 'materiais'));
+
+add('mat_reels', 'instagram', 'Roteiro', 'Roteiro de Reels que vendem', 'Gancho, desenvolvimento e chamada para ação em 30 segundos.', '10 min',
+S('A estrutura de 30 segundos', OL(['<b>Gancho (0 a 3 s):</b> uma frase que prende. Texto na tela + fala.', '<b>Contexto (3 a 8 s):</b> por que isso importa para ela.', '<b>Conteúdo (8 a 25 s):</b> 3 pontos rápidos ou um passo a passo.', '<b>Chamada para ação (25 a 30 s):</b> "comenta X", "salva", "segue para mais", "link na bio".']))
++ TPL('15 ganchos para começar', `- Se você [situação], para tudo e assiste isso
+- O erro que 90% das [público] cometem com [tema]
+- Eu queria ter sabido disso antes de [ação]
+- 3 coisas que eu faria se começasse [tema] hoje
+- Não faça [ação] antes de ver esse vídeo
+- Isso aqui mudou meu jeito de [ação]
+- Você está [ação] errado (e não é culpa sua)
+- O segredo que ninguém fala sobre [tema]
+- Teste isso por 7 dias e me conta
+- Pare de [hábito]. Faça isso no lugar
+- Como eu [resultado] sem [sacrifício]
+- A pergunta que eu mais recebo sobre [tema]
+- Salva esse vídeo para quando você precisar [ação]
+- Ninguém te contou, mas [verdade]
+- O mínimo que você precisa para [resultado]`)
++ TPL('Roteiro pronto (preencha)', `GANCHO:
+CONTEXTO:
+PONTO 1:
+PONTO 2:
+PONTO 3:
+CTA:
+LEGENDA (2 a 4 linhas + pergunta):
+TEXTO NA CAPA: `)
++ S('Checklist antes de postar', CK(['Legenda na tela (muita gente assiste sem som)', 'Primeiros 3 segundos com movimento ou texto forte', 'Capa com título legível', 'CTA claro no fim e na legenda'])));
+
+add('mat_stories', 'instagram', 'Roteiro', 'Sequência de stories que vende', 'Como vender nos stories sem parecer chata: 7 telas prontas.', '8 min',
+S('A sequência de 7 stories', OL(['<b>Abertura:</b> pergunta ou enquete sobre a dor ("você também sente X?").', '<b>Identificação:</b> conte uma situação real (sua ou de cliente, com autorização).', '<b>Virada:</b> o que mudou quando ela descobriu Y.', '<b>Conteúdo:</b> uma dica prática e rápida.', '<b>Prova:</b> print ou depoimento autorizado.', '<b>Oferta:</b> o que é, para quem é, e o que inclui.', '<b>Chamada:</b> figurinha de link ou "me manda QUERO no direct".']))
++ DICA('Use a figurinha de enquete ou caixinha no começo: quem responde passa a ver mais os seus stories, e você aprende o que o público quer.')
++ TPL('Textos prontos', `1) Me conta: você também [dor]? (enquete SIM / MUITO)
+2) Ontem uma aluna me disse: "[frase real]"
+3) Sabe o que mudou tudo para ela? [virada]
+4) Dica rápida: [dica]
+5) Olha o resultado: [print autorizado]
+6) É exatamente isso que eu ensino no [produto]: [o que inclui]
+7) Quer saber mais? Me manda QUERO aqui no direct 💜`));
+
+/* ===================== FUNIL E VENDA ===================== */
+add('mat_funil', 'funil', 'Guia', 'Funil de lançamento enxuto', 'Captação, aquecimento, abertura de carrinho e recuperação.', '15 min',
+S('O que é', P('Um lançamento enxuto é uma campanha curta (2 a 3 semanas) que junta pessoas interessadas, aquece com conteúdo e abre as vendas por poucos dias. Funciona bem para quem tem público pequeno e pouco orçamento.'))
++ S('Cronograma de 21 dias', `<table class="mt-table"><tr><th>Fase</th><th>Dias</th><th>O que fazer</th></tr>
+<tr><td>Captação</td><td>1 a 7</td><td>Divulgue uma aula gratuita ou isca e leve as pessoas para um grupo ou lista.</td></tr>
+<tr><td>Aquecimento</td><td>8 a 13</td><td>Conteúdo diário sobre o problema, bastidores, provas. Faça a aula ou o evento.</td></tr>
+<tr><td>Carrinho aberto</td><td>14 a 18</td><td>Abra as vendas, faça uma live de perguntas, mostre depoimentos e bônus.</td></tr>
+<tr><td>Fechamento</td><td>19 a 21</td><td>Últimas horas, recuperação de carrinho, encerramento real.</td></tr></table>`)
++ S('Checklist do lançamento', CK(['Página de captação pronta e testada', 'Grupo ou lista de transmissão criados', 'Aula ou evento roteirizado', 'Página de vendas e checkout testados (faça uma compra teste)', 'Mensagens de abertura e de último dia escritas', 'Script de recuperação de carrinho pronto', 'Métrica de sucesso definida (ex.: número de vendas ou de leads)']))
++ DICA('Comece pequeno: 50 pessoas aquecidas no grupo podem gerar as primeiras vendas. O que importa é aprender e repetir.')
++ NEXT('use o Construtor de funil nas Ferramentas para calcular quantos leads você precisa.', 'materiais'));
+
+add('mat_carrinho', 'funil', 'Script', 'Script de recuperação de carrinho', 'Mensagens prontas para WhatsApp e e-mail.', '6 min',
+S('Quando mandar', UL(['<b>Mensagem 1:</b> até 1 hora depois do abandono (ajuda).', '<b>Mensagem 2:</b> no dia seguinte (prova e dúvidas).', '<b>Mensagem 3:</b> antes de acabar a condição (prazo real).']))
++ TPL('Mensagem 1 (ajuda)', `Oi, [nome]! Tudo bem? Aqui é a [seu nome] 💜
+Vi que você começou a inscrição no [produto] e não finalizou. Aconteceu alguma coisa com o pagamento? Posso te ajudar por aqui.`)
++ TPL('Mensagem 2 (dúvida e prova)', `[Nome], passando para saber se ficou alguma dúvida sobre o [produto].
+A [aluna, com autorização] estava com a mesma dúvida e hoje [resultado real].
+Se quiser, te explico em 2 minutinhos por áudio.`)
++ TPL('Mensagem 3 (prazo real)', `[Nome], a condição especial do [produto] termina hoje às [hora].
+Depois disso o valor volta para R$ [valor]. Se fizer sentido para você, o link é este: [link]
+Qualquer coisa, estou aqui.`)
++ DICA('Na Kiwify e na Hotmart dá para ver quem abandonou o checkout. Só mande mensagem para quem deixou o contato e respeite quem pedir para não receber mais.'));
+
+add('mat_isca', 'funil', 'Guia', 'Como criar uma isca digital', 'Material gratuito que atrai contatos qualificados para o seu funil.', '10 min',
+S('O que é', P('Isca digital é um material gratuito (checklist, guia, aula, planilha) trocado pelo contato da pessoa. Ela abre a porta do seu funil e mostra o seu jeito de ensinar.'))
++ S('Como criar em 1 dia', OL(['Escolha <b>um problema pequeno e urgente</b> do seu público.', 'Entregue uma <b>vitória rápida</b>: algo que ela aplica em menos de 30 minutos.', 'Formato simples: PDF de 3 a 7 páginas, checklist, planilha ou aula de 15 minutos.', 'Monte no Canva, salve em PDF e hospede no Drive (com link de leitura) ou na própria plataforma.', 'Divulgue com uma palavra-chave: "comenta GUIA que eu te mando". O ManyChat pode automatizar o envio.', 'No final da isca, convide para o próximo passo (produto de entrada ou aula).']))
++ TPL('10 ideias de isca', `- Checklist: [N] passos para [resultado]
+- Planilha de [organização/controle] pronta
+- Guia: os [N] erros que impedem [resultado]
+- Mini aula: [resultado] em 15 minutos
+- Calendário de [N] dias de [tema]
+- Banco de [N] ideias de [tema]
+- Teste: descubra seu perfil de [tema]
+- Modelo pronto de [documento]
+- Lista de ferramentas gratuitas para [tarefa]
+- Desafio de 3 dias: [resultado]`));
+
+/* ===================== GESTÃO ===================== */
+add('mat_rotina', 'gestao', 'Guia', 'Rotina semanal da empreendedora digital', 'Planejamento, execução e análise em blocos de tempo.', '10 min',
+S('A semana em blocos', `<table class="mt-table"><tr><th>Dia</th><th>Bloco principal (2 a 3 h)</th></tr>
+<tr><td>Segunda</td><td>Planejamento: metas da semana, conteúdo, tarefas do plano de ação.</td></tr>
+<tr><td>Terça</td><td>Criação: gravar Reels em lote, escrever carrosséis.</td></tr>
+<tr><td>Quarta</td><td>Produto: aulas, materiais, melhorias na oferta.</td></tr>
+<tr><td>Quinta</td><td>Vendas: stories de venda, direct, atendimento, parcerias.</td></tr>
+<tr><td>Sexta</td><td>Análise: métricas, o que funcionou, ajustes para a próxima semana.</td></tr></table>`)
++ S('Regras que salvam a semana', UL(['Uma prioridade por dia. O resto é bônus.', 'Celular no modo foco durante o bloco.', 'Tarefas grandes viram tarefas de até 1 hora.', 'Toda sexta: 15 minutos para preencher a revisão abaixo.']))
++ TPL('Revisão de sexta', `O que eu entreguei esta semana:
+O que funcionou (conteúdo, venda, rotina):
+O que travou e por quê:
+Número da semana (vendas, seguidores, leads):
+Prioridade da próxima semana:`)
++ NEXT('coloque as tarefas do seu plano de ação dentro desses blocos.', 'boards'));
+
+add('mat_precificar', 'gestao', 'Guia', 'Como precificar o seu produto', 'Custos, taxas, margem e percepção de valor sem chute.', '10 min',
+S('Os 3 olhares do preço', `<div class="mt-grid"><div><b>Custo</b><p>Quanto custa entregar: ferramentas, plataforma, horas suas, equipe.</p></div><div><b>Mercado</b><p>Quanto cobram produtos parecidos no seu nicho.</p></div><div><b>Valor</b><p>Quanto vale a transformação para a cliente.</p></div></div>`)
++ S('Passo a passo', OL(['Some os custos mensais do negócio e divida pela quantidade de vendas que você espera.', 'Some as taxas da plataforma e do parcelamento (confira na sua plataforma, porque as taxas mudam).', 'Defina a margem que você quer (lucro por venda).', 'Compare com 5 concorrentes e posicione o seu preço com um motivo claro (mais suporte, mais prático, mais rápido).', 'Teste: comece com um preço de lançamento e suba quando tiver depoimentos.']))
++ DICA('Preço baixo demais também atrapalha: passa a ideia de pouco valor e exige muitas vendas para pagar as contas.')
++ NEXT('faça a conta na Calculadora de preço e margem.', 'materiais'));
+
+/* ===================== ALUNOS ===================== */
+add('mat_onboarding', 'alunos', 'Checklist', 'Onboarding de alunas', 'Boas-vindas, primeiros passos e acompanhamento.', '8 min',
+S('Por que importa', P('As primeiras 72 horas decidem se a aluna vai usar o produto ou esquecer. Um bom onboarding reduz pedidos de reembolso e aumenta depoimentos.'))
++ S('Os primeiros 7 dias', OL(['<b>Dia 0:</b> mensagem de boas-vindas com o acesso e o primeiro passo.', '<b>Dia 1:</b> vídeo curto "por onde começar".', '<b>Dia 3:</b> pergunta "como foi a primeira aula?".', '<b>Dia 5:</b> celebre a primeira vitória dela (publicamente, se ela autorizar).', '<b>Dia 7:</b> convite para o próximo passo (comunidade, encontro, desafio).']))
++ TPL('Mensagem de boas-vindas', `Oi, [nome]! Que alegria ter você no [produto] 💜
+Seu acesso: [link] (login: seu e-mail)
+Comece por aqui: [primeira aula ou tarefa], leva só [X] minutos.
+Qualquer dúvida, me chama por aqui. Vamos juntas!`));
+
+/* ===================== TRÁFEGO ===================== */
+add('mat_meta', 'trafego', 'Guia', 'Primeira campanha no Meta Ads', 'Estrutura, público, criativos e orçamento inicial.', '18 min',
+S('Antes de começar', CK(['Conta comercial no Gerenciador de Negócios (business.facebook.com) com o Instagram conectado', 'Forma de pagamento cadastrada (cartão de crédito é o mais simples para começar)', 'Pixel instalado na página ou no checkout (a Kiwify tem campo próprio para o pixel)', 'Uma oferta validada: anúncio acelera o que já funciona no orgânico']))
++ S('Estrutura simples para começar', OL(['<b>Objetivo da campanha:</b> escolha de acordo com a meta. Para vender direto, "Vendas"; para juntar contatos, "Cadastros"; para mensagens no WhatsApp ou direct, "Engajamento" com destino em mensagens.', '<b>Orçamento:</b> comece pequeno e constante (por exemplo, R$ 20 a R$ 30 por dia) e deixe rodar alguns dias antes de mexer.', '<b>Público:</b> comece amplo, só com país e idade, e deixe o algoritmo encontrar as pessoas. Público muito fechado encarece.', '<b>Criativos:</b> suba de 3 a 5 variações (Reels que já foram bem no orgânico são ótimos candidatos).', '<b>Espere:</b> evite mexer na campanha nos primeiros dias. Ela precisa de tempo para aprender.']))
++ S('O que olhar nas métricas', `<table class="mt-table"><tr><th>Métrica</th><th>O que diz</th></tr>
+<tr><td>CTR (taxa de cliques)</td><td>Se o criativo chama atenção. Baixo = troque o gancho.</td></tr>
+<tr><td>CPC (custo por clique)</td><td>Quanto custa levar alguém à página.</td></tr>
+<tr><td>Custo por resultado</td><td>Quanto custa cada venda, cadastro ou mensagem.</td></tr>
+<tr><td>Taxa de conversão da página</td><td>Muitos cliques e poucas vendas = o problema é a página ou a oferta.</td></tr></table>`)
++ DICA('Turbinar um post é um bom primeiro passo para perder o medo, mas o Gerenciador de Anúncios dá muito mais controle e dados.')
++ NEXT('assista à Missão 06 (Tráfego Pago) nas Aulas do Programa.', 'aulas'));
+
+/* ===================== COMERCIAL ===================== */
+add('mat_direct', 'comercial', 'Script', 'Script de venda no direct', 'Do primeiro contato ao fechamento, sem parecer insistente.', '10 min',
+S('As 5 etapas', OL(['<b>Conexão:</b> responda com carinho e use o nome dela.', '<b>Diagnóstico:</b> faça 2 ou 3 perguntas para entender a situação.', '<b>Espelho:</b> repita a dor dela com as palavras dela.', '<b>Apresentação:</b> mostre como o produto resolve exatamente aquilo.', '<b>Fechamento:</b> mande o link e combine o próximo passo.']))
++ TPL('Conversa completa', `1) Oi, [nome]! Que bom te ver por aqui 💜 Me conta: o que te fez se interessar pelo [tema]?
+2) Entendi! E hoje, qual é a maior dificuldade com isso?
+3) E o que você já tentou até agora?
+4) Pelo que você me contou, o que mais te trava é [dor nas palavras dela], certo?
+5) O [produto] foi feito exatamente para isso: [como resolve]. Você teria [benefício] em [prazo].
+6) Quer que eu te mande o link com as condições de hoje?
+7) Prontinho: [link]. Assim que finalizar, me avisa aqui que eu já te dou as boas-vindas!`)
++ TPL('Respostas para objeções', `"Está caro" -> Entendo! Me conta: caro comparado a quê? Hoje dá para parcelar em [N]x de R$ [parcela], e [benefício que economiza tempo/dinheiro].
+"Não tenho tempo" -> As aulas têm [X] minutos e você pode assistir quando quiser. Muitas alunas fazem [rotina curta].
+"Vou pensar" -> Claro! Qual é a dúvida que ficou? Assim eu te ajudo a decidir com segurança.
+"Será que funciona para mim?" -> Me conta sua situação. E lembra: você tem [7] dias de garantia.`));
+
+add('mat_whats', 'comercial', 'Script', 'Scripts de atendimento no WhatsApp', 'Mensagens prontas para responder rápido e com carinho.', '6 min',
+S('Configure antes', UL(['Use o WhatsApp Business: perfil completo, horário de atendimento e catálogo.', 'Crie respostas rápidas (atalhos com "/") com os textos abaixo.', 'Mensagem de ausência fora do horário.']))
++ TPL('Saudação', `Oi! Aqui é a [nome] 💜 Que bom que você chamou! Como posso te ajudar hoje?`)
++ TPL('Fora do horário', `Oi! Recebi sua mensagem 💜 Meu atendimento é de [dias] das [hora] às [hora]. Assim que eu voltar, respondo você!`)
++ TPL('Pós-venda', `[Nome], seja muito bem-vinda! Seu acesso já chegou no e-mail [email]. Se não encontrar, olha no spam ou me avisa aqui que eu resolvo 💜`));
+
+/* ===================== IA ===================== */
+add('mat_ia', 'ia', 'Guia', 'Como usar IA no seu negócio', 'Pesquisa, conteúdo, copy e atendimento com IA.', '12 min',
+S('Onde a IA mais ajuda', `<div class="mt-grid"><div><b>Pesquisa</b><p>Entender o público, dores, perguntas frequentes e concorrência.</p></div><div><b>Conteúdo</b><p>Ideias, roteiros, legendas, carrosséis.</p></div><div><b>Copy</b><p>Páginas, e-mails, anúncios, mensagens.</p></div><div><b>Organização</b><p>Planos, cronogramas, resumos, checklists.</p></div></div>`)
++ S('A fórmula do bom pedido (prompt)', OL(['<b>Papel:</b> "Você é uma especialista em [área]."', '<b>Contexto:</b> quem é o seu público, o que você vende, seu tom de voz.', '<b>Tarefa:</b> o que você quer, com quantidade ("10 ideias", "1 roteiro de 30 segundos").', '<b>Formato:</b> como quer a resposta (lista, tabela, texto curto).', '<b>Revisão:</b> peça para melhorar ("deixe mais simples", "mais curto", "com mais emoção").']))
++ TPL('Prompt base para tudo', `Você é uma especialista em [área] para negócios digitais.
+Meu negócio: [o que vendo, para quem, preço].
+Meu público: [quem é, dores, desejos].
+Meu tom de voz: [ex.: próximo, leve, direto].
+Tarefa: [o que você quer].
+Formato: [lista / tabela / roteiro].
+Regras: português do Brasil, frases curtas, sem promessas de ganho garantido.`)
++ DICA('A IA erra fatos com confiança. Confira dados, nomes e números antes de publicar. Nunca cole senhas ou dados pessoais de clientes.')
++ NEXT('use os prompts prontos no Laboratório de prompts.', 'materiais'));
+
+add('mat_gpt', 'materiais_ia', 'Ferramenta de IA', 'Assistente de copy', 'Transforme o ChatGPT ou o Claude no seu assistente de textos de venda.', '5 min',
+S('Como usar', OL(['Abra o ChatGPT (chatgpt.com) ou o Claude (claude.ai) com a sua conta.', 'Copie o texto abaixo, preencha os colchetes e cole como primeira mensagem.', 'Depois, peça o que precisar: legenda, roteiro, página, e-mail, resposta para objeção.', 'Se gostar, salve como projeto ou assistente personalizado para não precisar colar de novo.']))
++ TPL('Instruções do assistente (copie)', `A partir de agora você é a minha assistente de copy.
+SOBRE O MEU NEGÓCIO: [o que vendo, preço, formato]
+CLIENTE IDEAL: [quem é, idade, rotina, dores, desejos, objeções]
+MEU TOM: [ex.: acolhedor, direto, bem-humorado]
+PALAVRAS QUE EU USO: [expressões suas]
+PALAVRAS QUE EU NUNCA USO: [ex.: "fique rica", "ganhos garantidos"]
+REGRAS: português do Brasil, frases curtas, um único CTA por texto, sem prometer resultado financeiro, sem travessão.
+Sempre me entregue 2 versões e diga qual você escolheria e por quê.
+Confirme que entendeu e me faça 3 perguntas para conhecer melhor o meu público.`));
+
+/* ===================== MAPA ===================== */
+add('mat_mapa', 'mapa', 'Mapa', 'Mapa estratégico do negócio digital', 'Visão completa: público, oferta, canais, funil e metas.', '20 min',
+S('O mapa em 6 blocos', OL(['<b>Quem:</b> a cliente ideal (dores, desejos, onde está).', '<b>O quê:</b> a oferta principal e a escada de valor.', '<b>Onde:</b> os canais (Instagram, WhatsApp, YouTube, anúncios).', '<b>Como:</b> o funil (isca, aquecimento, venda, pós-venda).', '<b>Quanto:</b> meta de faturamento traduzida em vendas, leads e visitas.', '<b>Quando:</b> o plano dos próximos 90 dias, mês a mês.']))
++ TPL('Meu mapa (preencha)', `QUEM:
+DOR PRINCIPAL:
+DESEJO PRINCIPAL:
+OFERTA PRINCIPAL (preço):
+PRODUTO DE ENTRADA:
+CANAL PRINCIPAL:
+FUNIL: isca [ ] -> aquecimento [ ] -> venda [ ]
+META DE 90 DIAS: [N] vendas = R$ [valor]
+MÊS 1:
+MÊS 2:
+MÊS 3: `)
++ DICA('Traga este mapa preenchido para o seu próximo encontro: ele vira a base do seu plano de ação.')
++ NEXT('agende o seu encontro.', 'meetings'));
+
+add('mat_persona', 'mapa', 'Modelo', 'Ficha da cliente ideal', 'Descubra para quem você fala antes de criar qualquer conteúdo.', '12 min',
+S('Por que fazer', P('Quando você fala com todo mundo, ninguém se sente chamado. A ficha da cliente ideal deixa o seu conteúdo, a oferta e os anúncios mais certeiros.'))
++ TPL('Ficha (preencha pensando em UMA pessoa real)', `NOME FICTÍCIO E IDADE:
+O QUE FAZ DA VIDA / ROTINA:
+ONDE PASSA O TEMPO NA INTERNET:
+MAIOR DOR HOJE (com as palavras dela):
+O QUE ELA JÁ TENTOU:
+O QUE ELA MAIS DESEJA:
+O QUE A IMPEDE DE COMPRAR (objeções):
+FRASES QUE ELA DIRIA:
+QUEM ELA SEGUE E ADMIRA:
+O QUE FARIA ELA CONFIAR EM VOCÊ: `)
++ S('Onde achar as respostas', UL(['Comentários e directs do seu perfil e de perfis grandes do nicho.', 'Avaliações de cursos e livros sobre o tema.', 'Conversas de validação (veja o material "Como validar a ideia").', 'Caixinha de perguntas nos stories.'])));
+
+/* ===================== MENTORIA ===================== */
+add('mat_mentoria', 'clube', 'Guia', 'Como aproveitar a sua mentoria ao máximo', 'Os encontros, o suporte, as aulas e o que fazer entre uma call e outra.', '6 min',
+S('O que você tem na MEI', UL(['<b>4 encontros individuais</b> com a Waleska: 2 no primeiro mês, 1 no segundo e 1 no terceiro. A mentoria começa na primeira call.', '<b>Plano de ação</b> montado para você, com uma tarefa de cada vez.', '<b>Aulas do Programa de Aceleração</b> e do Novembro Turbo na academia.', '<b>Suporte</b> de segunda a sexta, das 11h às 17h, pelo grupo do WhatsApp ou por aqui.', '<b>Materiais, ferramentas e prompts</b> nesta Central.']))
++ S('Antes de cada encontro', CK(['Atualize o seu plano de ação', 'Anote as 3 dúvidas mais importantes', 'Separe números da semana (vendas, seguidores, leads)', 'Teste a câmera e o áudio']))
++ S('Entre os encontros', OL(['Faça uma tarefa do plano por dia, mesmo que pequena.', 'Mande para correção assim que terminar algo: correção rápida evita retrabalho.', 'Assista às aulas na ordem das missões.', 'Agende o próximo encontro dentro do mês (ele não acumula).']))
++ NEXT('agende a sua próxima call.', 'meetings'), ['Encontros e benefícios do clube']);
+
+/* ---------- integração com a biblioteca ---------- */
+const BIB = window.CXBib = {B};
+{ const c = CXM.CATS.find(x => x[0] === 'clube'); if (c) { c[1] = '💜'; c[2] = 'Sua mentoria'; } }
+BIB.find = m => B.find(b => b.id === m.id) || B.find(b => b.title === m.title || b.alias.includes(m.title));
+BIB.copiar = btn => { const t = btn.closest('.mt-tpl').querySelector('pre').innerText; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Copiado! Agora é só colar e preencher 💜')).catch(() => { const r = document.createRange(); r.selectNodeContents(btn.closest('.mt-tpl').querySelector('pre')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('Texto selecionado: use Ctrl+C'); }); };
+// materiais embutidos que ainda não estão no banco entram na lista (sem gravar nada)
+const list0 = CXM.list; CXM.list = function () { const L = list0.apply(this, arguments); const have = new Set(L.map(m => m.title)); const ids = new Set((db.materials || []).map(m => m.id));
+  const extras = B.filter(b => !ids.has(b.id) && !have.has(b.title) && !b.alias.some(a => have.has(a))).map(b => ({id: b.id, cat: b.cat, title: b.title, desc: b.desc, type: b.type, url: '', body: '', on: true, _builtin: true}));
+  // os antigos que ganharam texto novo aparecem com o título e a descrição novos
+  const L2 = L.map(m => { const b = BIB.find(m); return b && !m.body && b.alias.includes(m.title) ? {...m, title: b.title, desc: b.desc, cat: b.cat} : m; });
+  return [...L2, ...extras]; };
+const view0 = CXM.view; CXM.view = function (id) { const m = CXM.list().find(x => x.id === id); const b = m && BIB.find(m);
+  if (!m || !b || m.body || m.url) return view0.apply(this, arguments);
+  if (mode === 'student') { db.materialDone ||= {}; if (!db.materialDone[studentId + '|' + id]) { db.materialDone[studentId + '|' + id] = true; save(); } }
+  const c = CXM.CATS.find(x => x[0] === b.cat);
+  cxModal(b.title, `<div class="mt-wrap"><p class="mt-lead">${esc(b.desc)}</p><div class="mt-meta"><span class="pill">${esc(b.type)}</span><span class="pill">⏱ ${esc(b.tempo)} de leitura</span></div>${b.html}<div class="actionrow" style="margin-top:16px">${button('Fechar', 'closeModal()', 'soft')}</div></div>`, {wide: true, eyebrow: (c ? c[2] : 'MATERIAL').toUpperCase()}); };
+// editar um material embutido: vira uma cópia no banco para a mentora ajustar
+const edit0 = CXM.edit; CXM.edit = function (id) { if (id && !(db.materials || []).some(x => x.id === id)) { const b = B.find(x => x.id === id); if (b) { db.materials ||= []; db.materials.push({id: b.id, cat: b.cat, title: b.title, desc: b.desc, type: b.type, url: '', body: '', on: true, date: dateISO()}); } } return edit0.apply(this, arguments); };
+// a descrição dos cards da biblioteca passa a mostrar o tempo de leitura
+{ const st = document.createElement('style'); st.textContent = `
+.mt-wrap{font-size:14.5px;line-height:1.65}.mt-lead{font-size:16px;color:var(--muted,#81778e);margin:0 0 8px}.mt-meta{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.mt-sec h3{margin:18px 0 6px;font-size:16px;color:var(--purple,#660692)}.mt-sec p{margin:0 0 8px}
+.mt-steps{padding-left:20px}.mt-steps li{margin:0 0 8px}.mt-check{list-style:none;padding:0}.mt-check li{margin:6px 0}
+.mt-tpl{border:1px solid var(--line,#ebe5f0);border-radius:14px;margin:14px 0;overflow:hidden;background:#faf8fc}.mt-tpl-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#f3ecf9}
+.mt-tpl pre{margin:0;padding:14px;white-space:pre-wrap;font:13.5px/1.6 inherit;font-family:inherit}
+.mt-dica{background:#fff8e6;border:1px solid #f5e3b0;border-radius:12px;padding:12px 14px;margin:14px 0}
+.mt-next{background:#f3ecf9;border-radius:12px;padding:12px 14px;margin:14px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0}.mt-grid>div{border:1px solid var(--line,#ebe5f0);border-radius:12px;padding:12px;background:#fff}.mt-grid small{display:block;color:var(--muted,#81778e)}.mt-grid p{margin:6px 0 0;font-size:13.5px}
+.mt-table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}.mt-table th,.mt-table td{border:1px solid var(--line,#ebe5f0);padding:8px;text-align:left;vertical-align:top}.mt-table th{background:#f3ecf9}`; document.head.append(st); }
 })();
 
 </script>
