@@ -5267,9 +5267,9 @@ HB.connect = () => {
     st.google ? `<div class="row" style="gap:6px;flex-wrap:wrap">${H.btn('Escolher agendas', 'hub.gcals', {cls: 'sm'})}${st.google_root ? `<a class="btn sm" href="${esc(st.google_root)}" target="_blank" rel="noopener">Abrir pasta no Drive ↗</a>` : ''}${H.btn('Fazer backup no Drive agora', 'hub.run', {cls: 'sm', args: {job: 'backup'}})}${H.btn('Desconectar', 'hub.gdis', {cls: 'sm ghost'})}</div><label class="chip ${st.gcalTeam ? 'on' : ''}" style="margin-top:10px"><input type="checkbox" data-act="hub.gteam" ${st.gcalTeam ? 'checked' : ''}> A equipe também vê a minha Google Agenda no Calendário geral</label><p class="tiny muted" style="margin-top:8px">Agendas lidas: ${st.calendars?.length ? st.calendars.length + ' escolhida(s)' : 'a principal'} · último backup: ${when(st.last?.backup)} · backups ficam em WL Command Center › Backups (30 últimos).</p>`
     : ol([`Clique em ${H.btn('1. Copiar meu script', 'hub.gscript', {cls: 'sm primary'})}`, `Abra <a href="https://script.google.com/create" target="_blank" rel="noopener"><b>script.google.com/create</b></a> com a sua conta Google. Apague o que estiver escrito e cole (Ctrl+V). Clique no 💾 para salvar e dê o nome <b>WL Command Center</b>.`, 'No menu de funções lá em cima, escolha <b>autorizar</b> e clique em <b>▷ Executar</b>. O Google vai pedir permissão: <b>Revisar permissões › sua conta › Avançado › Acessar WL Command Center (não seguro) › Permitir</b>. Esse aviso aparece porque o script é seu e não passou por revisão do Google: é normal.', 'Clique em <b>Implantar › Nova implantação</b>. Na engrenagem, escolha <b>App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Qualquer pessoa</b>. Clique em <b>Implantar</b> e copie o <b>URL do app da Web</b> (termina em /exec).', 'Cole aqui embaixo e clique em Conectar.']) + inp('gasurl', 'https://script.google.com/macros/s/…/exec', 'Conectar', 'hub.gconnect'));
 
-  const insta = card('📸', 'Instagram (seguidores, alcance e posts)', Hub.ok(st.instagram, '@' + (st.ig_user || '')), 'Usa a API oficial do Instagram, só leitura, com um app gratuito seu no painel da Meta. Não precisa ligar a uma Página do Facebook. Sua conta precisa ser <b>profissional</b> (criador de conteúdo ou empresa).',
+  const insta = card('📸', 'Instagram (seguidores, alcance e posts)', Hub.ok(st.instagram, '@' + (st.ig_user || '')), 'Usa a API oficial do Instagram, com um app gratuito seu no painel da Meta: lê os números e publica (ou agenda) os posts aprovados do Estúdio. Não precisa ligar a uma Página do Facebook. Sua conta precisa ser <b>profissional</b> (criador de conteúdo ou empresa).',
     st.instagram ? `<div class="row" style="gap:6px">${H.btn('Atualizar agora', 'ig.now', {cls: 'sm'})}${H.btn('Ver métricas', 'nav', {cls: 'sm', args: {to: '#/social/metrics'}})}${H.btn('Trocar token', 'hub.igdis', {cls: 'sm ghost'})}</div><p class="tiny muted" style="margin-top:8px">A chave é renovada sozinha toda segunda-feira (ela vence em 60 dias se ninguém renovar). Última renovação: ${when(st.ig_token_at)}.</p>`
-    : ol(['Entre em <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener"><b>developers.facebook.com/apps</b></a> com o seu Facebook e clique em <b>Criar app</b>. Nome: <b>WL Command Center</b>. Caso de uso: <b>Gerenciar mensagens e conteúdo no Instagram</b>. Tipo: Empresa, se perguntar. Sem portfólio empresarial está tudo bem.', 'No painel do app, abra <b>Instagram › Configuração da API com login do Instagram</b>.', 'Em <b>Gerar tokens de acesso</b>, clique em <b>Adicionar conta</b> e entre com o Instagram que você quer medir. Se pedir, aceite o convite de testadora em Instagram › Configurações › Apps e sites.', 'Ainda nessa linha, clique em <b>Gerar token</b>, marque que entende e copie o token (um texto longo que começa com IG).', 'Cole aqui embaixo. O app pode ficar em <b>modo de desenvolvimento</b> para sempre: como é para a sua própria conta, não precisa de revisão da Meta.']) + inp('igtok', 'Token do Instagram (IGAA…)', 'Conectar', 'hub.igconnect'));
+    : ol(['Entre em <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener"><b>developers.facebook.com/apps</b></a> com o seu Facebook e clique em <b>Criar app</b>. Nome: <b>WL Command Center</b>. Caso de uso: <b>Gerenciar mensagens e conteúdo no Instagram</b>. Tipo: Empresa, se perguntar. Sem portfólio empresarial está tudo bem.', 'No painel do app, abra <b>Instagram › Configuração da API com login do Instagram</b>.', 'Em <b>Gerar tokens de acesso</b>, clique em <b>Adicionar conta</b> e entre com o Instagram que você quer medir. Se pedir, aceite o convite de testadora em Instagram › Configurações › Apps e sites.', 'Ainda nessa linha, clique em <b>Gerar token</b>, marque que entende e copie o token (um texto longo que começa com IG). Ele já vem com a permissão de publicar (instagram_business_content_publish), usada pelo botão 📲 Instagram do Estúdio.', 'Cole aqui embaixo. O app pode ficar em <b>modo de desenvolvimento</b> para sempre: como é para a sua própria conta, não precisa de revisão da Meta.']) + inp('igtok', 'Token do Instagram (IGAA…)', 'Conectar', 'hub.igconnect'));
 
   const ads = card('📊', 'Meta Ads (tráfego sem CSV)', Hub.ok(st.ads && st.ads_account, st.ads_name || 'Conectado'), 'Leitura dos números da conta de anúncios com um <b>usuário do sistema</b> do seu Portfólio Empresarial. Só leitura: não cria, não pausa e não gasta nada. A chave não vence.',
     st.ads ? (st.ads_account ? `<div class="row" style="gap:6px">${H.btn('Puxar números agora', 'nav', {cls: 'sm primary', args: {to: '#/traffic/import'}})}${H.btn('Trocar conta', 'hub.adsacc', {cls: 'sm'})}${H.btn('Desconectar', 'hub.adsdis', {cls: 'sm ghost'})}</div><p class="tiny muted" style="margin-top:8px">Todo dia às 06:30 o servidor guarda o resumo de ontem (investimento, compras, leads, ROAS) para o resumo semanal.</p>` : `<p class="small">Token aceito. Agora escolha a conta de anúncios:</p>${H.btn('Escolher conta de anúncios', 'hub.adsacc', {cls: 'sm primary'})}`)
@@ -9293,7 +9293,7 @@ function viewToday() {
     return `<div class="es-trow"><div><b style="font-size:18px">${esc(x.vaga)}</b><div class="muted small">${esc(FMT[x.formato] || x.formato)}</div></div><div class="th" style="${cv ? `background-image:url('${esc(cv)}')` : ''}"></div>
       <div>${ES.pill(x)}<div style="font-weight:700;margin:4px 0">${esc(x.titulo)}</div>${x.palavra ? `<div class="small">💬 Palavra do ManyChat: <b>${esc(x.palavra)}</b></div>` : ''}${x.pauta?.audio ? `<div class="small muted">🎵 Áudio sugerido: ${esc(x.pauta.audio)}</div>` : ''}
       <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${x.legenda ? H.btn('⧉ Copiar legenda', 'es.copy', {cls: 'sm', args: {id: x.id}}) : ''}${files.length ? H.btn(`⇩ Baixar ${files.length > 1 ? files.length + ' arquivos' : 'arquivo'}`, 'es.dl', {cls: 'sm', args: {id: x.id}}) : ''}${m.pasta ? `<a class="btn sm ghost" href="${esc(m.pasta)}" target="_blank" rel="noopener">📁 Pasta</a>` : ''}${H.btn('Ver', 'es.open', {cls: 'sm ghost', args: {id: x.id}})}</div></div>
-      <div>${x.status === 'postado' ? '✓ Postado' : x.status === 'aprovado' ? H.btn('✓ Postei', 'es.posted', {cls: 'primary sm', args: {id: x.id}}) : `<span class="muted small">${x.status === 'em_revisao' ? 'Falta revisar' : 'Ainda não está pronto'}</span>`}</div></div>`; }).join('')}</div>`;
+      <div>${x.status === 'postado' ? '✓ Postado' : x.status === 'aprovado' ? (window.WLIG ? WLIG.chip(x.id) + H.btn('📲 Instagram', 'es.ig', {cls: 'sm', args: {id: x.id}}) : '') + H.btn('✓ Postei', 'es.posted', {cls: 'primary sm', args: {id: x.id}}) : `<span class="muted small">${x.status === 'em_revisao' ? 'Falta revisar' : 'Ainda não está pronto'}</span>`}</div></div>`; }).join('')}</div>`;
 }
 
 /* ---------- detalhe ---------- */
@@ -9303,7 +9303,7 @@ ACT['es.open'] = (el, e, d) => {
   const hist = (x.historico || []).slice(-6).map(h => `<div class="small muted">${esc(String(h.em || '').slice(0, 16).replace('T', ' '))} · ${esc(STS[h.de]?.[0] || h.de || '')} → ${esc(STS[h.para]?.[0] || h.para || '')}</div>`).join('');
   const m = UI.open({title: x.titulo, sub: `${ES.dayLabel(x.data)} · ${x.vaga} · ${FMT[x.formato] || x.formato}`, size: 'lg',
     body: `${meta(x)}${ES.pill(x)}${media(x)}${fields(x)}${x.legenda ? `<div class="es-field"><b>Legenda</b><div>${esc(x.legenda)}</div></div>` : ''}${x.feedback ? `<div class="es-field"><b>Último ajuste pedido</b><div>${esc(x.feedback)}</div></div>` : ''}${hist ? `<div class="es-field"><b>Histórico</b>${hist}</div>` : ''}`,
-    foot: `${(x.midia && (ES.imgs(x).length || x.midia.video)) ? H.btn('✏️ Editar', 'es.ed', {args: {id: x.id}}) : ''}${H.btn('🎤 Pedir ajuste', 'es.fb', {args: {id: x.id}})}${x.legenda ? H.btn('⧉ Legenda', 'es.copy', {args: {id: x.id}}) : ''}${can('aprovar') && st === 'ideia' ? H.btn('✓ Aprovar pauta', 'es.set', {cls: 'primary', args: {id: x.id, st: 'aprovada'}}) : ''}${can('aprovarPost') ? H.btn('✓ Aprovar para postar', 'es.set', {cls: 'primary', args: {id: x.id, st: 'aprovado'}}) : ''}${can('postar') ? H.btn('✓ Postei', 'es.posted', {cls: 'primary', args: {id: x.id}}) : ''}${st !== 'descartada' && st !== 'postado' ? H.btn('Descartar', 'es.set', {cls: 'ghost danger', args: {id: x.id, st: 'descartada'}}) : ''}`});
+    foot: `${(x.midia && (ES.imgs(x).length || x.midia.video)) ? H.btn('✏️ Editar', 'es.ed', {args: {id: x.id}}) : ''}${H.btn('🎤 Pedir ajuste', 'es.fb', {args: {id: x.id}})}${x.legenda ? H.btn('⧉ Legenda', 'es.copy', {args: {id: x.id}}) : ''}${can('aprovar') && st === 'ideia' ? H.btn('✓ Aprovar pauta', 'es.set', {cls: 'primary', args: {id: x.id, st: 'aprovada'}}) : ''}${can('aprovarPost') ? H.btn('✓ Aprovar para postar', 'es.set', {cls: 'primary', args: {id: x.id, st: 'aprovado'}}) : ''}${can('postar') ? H.btn('📲 Instagram', 'es.ig', {args: {id: x.id}}) : ''}${can('postar') ? H.btn('✓ Postei', 'es.posted', {cls: 'primary', args: {id: x.id}}) : ''}${st !== 'descartada' && st !== 'postado' ? H.btn('Descartar', 'es.set', {cls: 'ghost danger', args: {id: x.id, st: 'descartada'}}) : ''}`});
   m.el.dataset.esid = x.id;
 };
 
@@ -9500,6 +9500,50 @@ ES.html = () => SO.estudio(); ES.views = {viewWeek, viewApprove, viewReview, vie
   }
   window.WLCadastro = {pull};
   setTimeout(pull, 8000); setInterval(pull, 5 * 60e3);
+})();
+
+</script>
+<script>
+/* V53 · Instagram no Estúdio: publicar agora ou agendar no horário da vaga os posts aprovados.
+   Fala com a função wl-ig-post. A chave do Instagram fica só no servidor (Integrações › Instagram). */
+(() => {
+  if (typeof ES === 'undefined' || typeof Cloud === 'undefined') return;
+  const IG = window.WLIG = {map: {}, at: 0, conectado: false, usuario: ''};
+  IG.call = async (action, p = {}) => {
+    if (!Cloud.on()) throw new Error('Entre com o login da nuvem');
+    let c = Cloud.cfg(); if (c.session?.expires_at && c.session.expires_at < Date.now() + 60e3) { await Cloud.refresh(); c = Cloud.cfg(); }
+    const r = await fetch(`${Cloud.base()}/functions/v1/wl-ig-post`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${c.session?.access_token}`, 'Content-Type': 'application/json'}, body: JSON.stringify({action, ...p})});
+    const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'Erro ' + r.status); return j;
+  };
+  IG.load = async (force) => { if (!force && Date.now() - IG.at < 60e3) return; IG.at = Date.now();
+    try { const j = await IG.call('status'); IG.conectado = j.conectado; IG.usuario = j.usuario; IG.map = Object.fromEntries((j.posts || []).map(p => [p.estudio_id, p])); } catch (e) { /* sem login ainda */ } };
+  const hora = iso => { try { return new Date(iso).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}); } catch (e) { return ''; } };
+  IG.chip = id => { const p = IG.map[id]; if (!p) return ''; const t = {agendado: `⏰ Instagram ${hora(p.quando)}`, publicando: '⏳ publicando…', publicado: '✓ no Instagram', erro: '⚠️ erro no Instagram', cancelado: ''}[p.status] || ''; return t ? `<span class="chip" style="margin-right:6px">${t}</span>` : ''; };
+  ACT['es.ig'] = async (el, e, d) => {
+    await IG.load(true); const x = ES.get(d.id); if (!x) return; const p = IG.map[x.id];
+    const quando = `${ES.dayLabel ? ES.dayLabel(x.data) : x.data} às ${x.vaga}`;
+    const body = !IG.conectado
+      ? `<p>O Instagram ainda não está conectado.</p><p class="small muted">Vá em <b>Integrações › Instagram</b>, siga o passo a passo e cole a chave. Depois volte aqui.</p>`
+      : `<p>Conta: <b>@${esc(IG.usuario)}</b></p>${p ? `<div class="es-field"><b>Situação</b><div>${IG.chip(x.id) || esc(p.status)}${p.status === 'erro' ? `<div class="small" style="color:#b3261e;margin-top:6px">${esc(p.erro || '')}</div>` : ''}${p.permalink ? `<div><a href="${esc(p.permalink)}" target="_blank" rel="noopener">Abrir o post no Instagram</a></div>` : ''}</div></div>` : ''}
+         <p class="small muted">A legenda vai exatamente como está no Estúdio. Depois de publicado, o post fica marcado como postado.</p>`;
+    const foot = !IG.conectado ? H.btn('Ir para Integrações', 'nav', {cls: 'primary', args: {to: '#/hub/connect'}})
+      : `${p?.status === 'agendado' ? H.btn('Cancelar agendamento', 'es.igdo', {cls: 'ghost', args: {id: x.id, a: 'cancelar'}}) : H.btn(`⏰ Agendar para ${quando}`, 'es.igdo', {args: {id: x.id, a: 'agendar'}})}${H.btn('📲 Publicar agora', 'es.igdo', {cls: 'primary', args: {id: x.id, a: 'publicar'}})}`;
+    const m = UI.open({title: 'Publicar no Instagram', sub: x.titulo, body, foot}); m.el.dataset.igid = x.id;
+  };
+  ACT['es.igdo'] = async (el, e, d) => {
+    const x = ES.get(d.id); if (!x) return;
+    if (d.a === 'publicar' && !await UI.confirm('Publicar agora no Instagram?', 'O post vai para o seu perfil neste momento, com a legenda do Estúdio.', 'Publicar')) return;
+    el.disabled = true; const old = el.textContent; el.textContent = d.a === 'publicar' ? 'Publicando… (pode levar 1 minuto)' : 'Salvando…';
+    try {
+      const j = await IG.call(d.a, {id: x.id});
+      if (d.a === 'publicar') UI.toast(j.status === 'publicado' ? 'Publicado no Instagram ✓' : (j.msg || 'Enviado para o Instagram'));
+      else if (d.a === 'agendar') UI.toast(`Agendado para ${hora(j.quando)} ✓`); else UI.toast('Agendamento cancelado');
+      [...UI.stack].filter(s => s.el.dataset.igid === String(x.id)).forEach(s => s.close());
+      await IG.load(true); ES.at = 0; await ES.load(true); App.render();
+    } catch (err) { UI.toast('⚠️ ' + err.message); el.disabled = false; el.textContent = old; await IG.load(true); }
+  };
+  // carrega a situação junto com o Estúdio
+  const load0 = ES.load.bind(ES); ES.load = async function (f) { const r = await load0(f); IG.load(f).then(() => { if (App.route?.area === 'social') App.render(); }); return r; };
 })();
 
 </script>
