@@ -9547,5 +9547,262 @@ ES.html = () => SO.estudio(); ES.views = {viewWeek, viewApprove, viewReview, vie
 })();
 
 </script>
+<script>
+/* V56 · Redes Sociais reorganizada: Aprovar › Publicar (mesa de publicação do Instagram) › Calendário (postados e programados).
+   Publicar: escolhe um post aprovado, ajusta legenda, marca pessoas, collab, música em alta, reel teste e primeiro comentário,
+   e publica agora ou programa. Fala com a função wl-ig-post; a chave do Instagram fica só no servidor.
+   Carrosséis, Reels, Calendário editorial, Calendário de Posts e Aprendizados saem do menu e ficam na aba Arquivo (nada é apagado). */
+(() => {
+  if (typeof ES === 'undefined' || !window.WLIG || typeof NAV === 'undefined' || !NAV.social) return;
+  const IG = window.WLIG; const SOC = Views.sectors.social;
+  // quando não precisa buscar de novo, devolve uma promessa que fica parada: assim quem espera para redesenhar a tela
+  // (o carregamento do Estúdio) não redesenha à toa, o que antes deixava a tela redesenhando sem parar.
+  const IGload = async () => {
+    try { const j = await IG.call('status'); IG.conectado = j.conectado; IG.usuario = j.usuario; IG.musica = !!j.musica; IG.map = Object.fromEntries((j.posts || []).map(p => [p.estudio_id, p])); } catch (e) { /* sem login ainda */ } };
+  IG.load = (force) => { if (!force && Date.now() - IG.at < 60e3) return new Promise(() => {}); IG.at = Date.now(); return IGload(); };
+  const TZ = 'America/Sao_Paulo'; const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const ARQ = [['postcal', 'Calendário de Posts', 'O calendário antigo dos carrosséis e reels.'], ['carousels', 'Carrosséis', 'Fichas dos carrosséis com métricas e aprendizados.'], ['reels', 'Reels', 'Fichas dos reels com roteiro e métricas.'], ['editorial', 'Calendário editorial', 'O planejamento editorial antigo, por rede e formato.'], ['postlearn', 'Aprendizados', 'O que funcionou e o que não funcionou nos posts.']];
+  const HIDE = ARQ.map(a => a[0]);
+
+  /* ---------- abas ---------- */
+  { const t = NAV.social.tabs;
+    if (!t.some(x => x[0] === 'publicar')) t.push(['publicar', 'Publicar']);
+    if (!t.some(x => x[0] === 'agenda')) t.push(['agenda', 'Calendário']);
+    if (!t.some(x => x[0] === 'arquivo')) t.push(['arquivo', 'Arquivo']);
+    const name = {dashboard: 'Painel', estudio: 'Aprovar', publicar: 'Publicar', agenda: 'Calendário', ideas: 'Ideias & trends', inspiration: 'Inspirações', metrics: 'Métricas', automation: 'Automações', arquivo: 'Arquivo'};
+    const order = Object.keys(name);
+    t.sort((a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99)); t.forEach(x => { if (name[x[0]]) x[1] = name[x[0]]; });
+    NAV.social.sub = 'Aprovar, publicar no Instagram e acompanhar o que saiu e o que está programado'; }
+  const r0 = App.render; App.render = function (...a) { const out = r0.apply(this, a);
+    try { if (App.route?.area === 'social') $$('#tabs button').forEach(b => { const k = (b.dataset.to || '').split('/')[2]; if (HIDE.includes(k) && App.route.tab !== k) b.remove(); }); } catch (e) {}
+    return out; };
+
+  /* ---------- dados ---------- */
+  const PB = window.PB = {rows: [], at: 0, busy: false, err: '', sel: null, f: 'todos', ed: {}, mes: today().slice(0, 7), media: {}, mAt: {}};
+  PB.load = async (force) => {
+    if (PB.busy || !Cloud.on()) return; if (!force && Date.now() - PB.at < 60e3) return; PB.busy = true;
+    try { PB.rows = await Cloud.api(`wl_estudio?owner_id=eq.${Cloud.owner()}&status=in.(aprovado,postado)&data=gte.${addDays(today(), -75)}&order=data.asc,ordem.asc&select=*`) || []; await IG.load(true); PB.at = Date.now(); PB.err = ''; }
+    catch (e) { PB.err = e.message || String(e); PB.at = Date.now(); }
+    finally { PB.busy = false; if (App.route?.area === 'social' && ['publicar', 'agenda'].includes(App.route.tab)) App.render(); }
+  };
+  PB.loadMedia = async (mes) => {
+    if (!Cloud.on() || (PB.mAt[mes] && Date.now() - PB.mAt[mes] < 5 * 60e3)) return; PB.mAt[mes] = Date.now();
+    try { const from = mes + '-01', to = addDays(addMonths(from, 1), -1);
+      PB.media[mes] = await Cloud.api(`wl_metrics?owner_id=eq.${Cloud.owner()}&kind=eq.ig_media&day=gte.${from}&day=lte.${to}&select=ref,day,data&limit=200`) || [];
+      if (App.route?.tab === 'agenda') App.render(); } catch (e) { console.warn('ig_media', e.message); }
+  };
+  const addMonths = (iso, n) => { const d = parseISO(iso); d.setDate(1); d.setMonth(d.getMonth() + n); return isoLocal(d); };
+  const get = id => PB.rows.find(x => String(x.id) === String(id)) || ES.get(id);
+  const isReel = x => x?.formato === 'reel' || !!x?.midia?.video;
+  const st = id => IG.map[id] || null;
+  const fmtH = iso => { try { return new Date(iso).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit', timeZone: TZ}); } catch (e) { return ''; } };
+  const dayOf = iso => { try { return new Date(iso).toLocaleDateString('sv-SE', {timeZone: TZ}); } catch (e) { return ''; } };
+  const fmtDH = iso => iso ? `${ES.dayLabel(dayOf(iso))} às ${fmtH(iso)}` : '';
+  const thumb = x => ES.cover(x) || '';
+  const draft = x => {
+    if (PB.ed[x.id]) return PB.ed[x.id];
+    const p = st(x.id); const o = p?.opcoes || {};
+    let d = x.data, h = /^\d\d:\d\d$/.test(x.vaga) ? x.vaga : '19:30';
+    if (p?.status === 'agendado' && p.quando) { d = dayOf(p.quando); h = fmtH(p.quando); }
+    else if (`${d}T${h}` < new Date(Date.now() - 3 * 3600e3 + 30 * 60e3).toISOString().slice(0, 16)) { const n = new Date(Date.now() - 3 * 3600e3 + 60 * 60e3); d = n.toISOString().slice(0, 10); h = n.toISOString().slice(11, 13) + ':00'; }
+    return (PB.ed[x.id] = {legenda: o.legenda ?? x.legenda ?? '', marcar: [...(o.marcar || [])], collab: [...(o.collab || [])], audio: o.audio || null, teste: o.teste || '', feed: o.feed !== false, comentario: o.comentario || '', dia: d, hora: h, dirty: false});
+  };
+  const opc = e => ({legenda: e.legenda, marcar: e.marcar, collab: e.collab, audio: e.audio, teste: e.teste, feed: e.feed, comentario: e.comentario});
+
+  /* ---------- chips de situação ---------- */
+  const CH = {rascunho: ['📝 rascunho salvo', '#8a7f72'], agendado: ['⏰ programado', '#b8892f'], publicando: ['⏳ publicando', '#3a7bd5'], publicado: ['✓ no Instagram', '#2e7d4f'], erro: ['⚠️ erro', '#b3261e']};
+  const chip = id => { const p = st(id); const c = p && CH[p.status]; if (!c) return ''; return `<span class="pb-chip" style="background:${c[1]}">${c[0]}${p.status === 'agendado' && p.quando ? ' ' + esc(fmtDH(p.quando)) : ''}</span>`; };
+
+  /* ---------- PUBLICAR ---------- */
+  SOC.publicar = () => {
+    PB.load();
+    const conn = IG.conectado ? `<span class="pb-conn">● @${esc(IG.usuario)} conectado</span>` : '';
+    if (!Cloud.on()) return H.panel(H.empty('Entre com o login da nuvem para publicar.'));
+    if (!IG.conectado && PB.at) return H.panel(`<div class="empty">O Instagram ainda não está conectado.<div>${H.btn('Conectar em Integrações', 'nav', {cls: 'primary sm', args: {to: '#/hub/connect'}})}</div></div>`);
+    const aprov = PB.rows.filter(x => x.status === 'aprovado' && (x.midia?.video || x.midia?.imagens?.length || x.midia?.capa));
+    const prog = aprov.filter(x => ['agendado', 'publicando', 'erro'].includes(st(x.id)?.status)).sort((a, b) => String(st(a.id).quando || '').localeCompare(String(st(b.id).quando || '')));
+    const lista = aprov.filter(x => PB.f === 'todos' || (PB.f === 'reels') === isReel(x));
+    if (PB.sel && !get(PB.sel)) PB.sel = null;
+    if (!PB.sel && lista.length) PB.sel = String((lista.find(x => !['agendado', 'publicando'].includes(st(x.id)?.status)) || lista[0]).id);
+    const card = x => `<button class="pb-item ${String(x.id) === String(PB.sel) ? 'on' : ''}" data-act="pb.sel" data-id="${x.id}">
+        <span class="th" style="background-image:url('${esc(thumb(x))}')">${isReel(x) ? '<i>▶</i>' : (x.midia?.imagens?.length > 1 ? `<i>${x.midia.imagens.length}</i>` : '')}</span>
+        <span class="bd"><small>${esc(ES.dayLabel(x.data))} · ${esc(x.vaga || '')} · ${isReel(x) ? 'Reel' : x.midia?.imagens?.length > 1 ? 'Carrossel' : 'Foto'}</small><b>${esc(x.titulo || '(sem título)')}</b>${chip(x.id)}</span></button>`;
+    const top = `<div class="es-top"><div class="seg">${[['todos', 'Todos'], ['reels', 'Reels'], ['fotos', 'Carrosséis e fotos']].map(([k, l]) => `<button class="btn sm ${PB.f === k ? 'active' : ''}" data-act="pb.f" data-f="${k}">${l}</button>`).join('')}</div><span class="grow"></span>${conn}${H.btn('↻ Atualizar', 'pb.reload', {cls: 'sm ghost'})}${H.btn('📅 Calendário', 'nav', {cls: 'sm', args: {to: '#/social/agenda'}})}</div>`;
+    const progH = prog.length ? `<div class="pb-prog"><b>Programados (${prog.length})</b><div class="pb-prow">${prog.map(x => { const p = st(x.id); return `<button class="pb-pc ${p.status}" data-act="pb.sel" data-id="${x.id}"><span class="th" style="background-image:url('${esc(thumb(x))}')"></span><span><small>${p.status === 'erro' ? '⚠️ deu erro' : p.status === 'publicando' ? '⏳ publicando' : '⏰ ' + esc(fmtDH(p.quando))}</small><b>${esc(x.titulo || '')}</b></span></button>`; }).join('')}</div></div>` : '';
+    const x = PB.sel && get(PB.sel);
+    return top + progH + `<div class="pb-grid">
+      <aside class="pb-list"><div class="pb-lh">Aprovados para publicar <span class="es-count">${lista.length}</span></div>${lista.map(card).join('') || `<div class="empty small">${PB.busy || !PB.at ? 'Carregando…' : 'Nenhum post aprovado ainda. Aprove no Estúdio (aba Aprovar) e ele aparece aqui.'}</div>`}</aside>
+      <section class="pb-ed panel">${x ? editor(x) : H.empty('Escolha um post na lista de aprovados.')}</section></div>`;
+  };
+
+  function editor(x) {
+    const e = draft(x); const p = st(x.id); const reel = isReel(x); const imgs = ES.imgs(x).filter(u => u !== x.midia?.capa || !x.midia?.imagens?.length || x.midia.imagens.includes(u));
+    const slides = reel ? [] : (x.midia?.imagens || []);
+    const vid = reel && x.midia?.video ? (PC.did(x.midia.video) ? `<iframe src="https://drive.google.com/file/d/${PC.did(x.midia.video)}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>` : '') : '';
+    const media = reel ? `<div class="pb-vid">${vid || `<img src="${esc(thumb(x))}">`}</div>` : `<div class="pb-strip">${slides.map((u, i) => `<figure><img src="${esc(PC.thumb(u, 500))}" loading="lazy" referrerpolicy="no-referrer"><figcaption>${i + 1}</figcaption></figure>`).join('')}</div>`;
+    const tags = e.marcar.map((t, i) => `<span class="pb-tag">@${esc(t.u)}${!reel && slides.length > 1 ? ` · imagem ${t.slide || 1}` : ''}<button data-act="pb.tagrm" data-i="${i}" aria-label="Tirar">✕</button></span>`).join('');
+    const cols = e.collab.map((u, i) => `<span class="pb-tag">@${esc(u)}<button data-act="pb.colrm" data-i="${i}" aria-label="Tirar">✕</button></span>`).join('');
+    const nH = (e.legenda.match(/#[\p{L}\d_]+/gu) || []).length, nM = (e.legenda.match(/@[\w.]+/g) || []).length;
+    const pub = p?.status === 'publicado';
+    const sit = p ? `<div class="pb-sit ${p.status}">${chip(x.id)}${p.status === 'erro' ? `<div>${esc(p.erro || '')}</div>` : ''}${p.status === 'publicado' && p.erro ? `<div>${esc(p.erro)}</div>` : ''}${p.permalink ? `<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Abrir no Instagram ↗</a>` : ''}</div>` : '';
+    const mus = !reel ? '' : !IG.musica ? `<p class="small muted">Para escolher música, conecte o Instagram com a chave do login do Facebook (EAA/EAG).</p>`
+      : `<div class="pb-mus">${e.audio ? `<span class="pb-tag big">🎵 ${esc(e.audio.titulo || 'Música')}${e.audio.artista ? ` · <small>${esc(e.audio.artista)}</small>` : ''}<button data-act="pb.musrm" aria-label="Tirar">✕</button></span>
+          <label class="pb-vol">Volume da música <input type="range" min="1" max="100" value="${e.audio.va ?? 100}" data-pb="va"></label><label class="pb-vol">Som do vídeo <input type="range" min="1" max="100" value="${e.audio.vv ?? 100}" data-pb="vv"></label>` : ''}
+          ${H.btn(e.audio ? 'Trocar música' : '🎵 Escolher música (em alta ou pesquisar)', 'pb.mus', {cls: 'sm'})}</div>`;
+    return `<div class="pb-head"><div class="grow"><small class="muted">${esc(ES.dayLabel(x.data))} · vaga ${esc(x.vaga || '')} · ${reel ? 'Reel' : slides.length > 1 ? `Carrossel com ${slides.length} imagens` : 'Foto'}${x.quadro ? ' · ' + esc(x.quadro) : ''}</small><h3>${esc(x.titulo || '')}</h3></div>${x.midia?.pasta ? `<a class="btn sm ghost" href="${esc(x.midia.pasta)}" target="_blank" rel="noopener">Pasta no Drive ↗</a>` : ''}</div>
+      ${sit}${media}
+      <fieldset ${pub ? 'disabled' : ''} class="pb-f">
+      <label class="pb-l">Legenda <small class="muted" id="pbCount">${e.legenda.length}/2200 · ${nH}/30 hashtags · ${nM} @</small></label>
+      <textarea data-pb="legenda" rows="9" class="pb-cap">${esc(e.legenda)}</textarea>
+      <div class="pb-row2">
+        <div><label class="pb-l">Marcar pessoas ${reel ? '(no reel)' : slides.length > 1 ? '(escolha a imagem)' : '(na foto)'}</label><div class="pb-tags">${tags}</div>
+          <div class="pb-add"><input placeholder="@perfil" data-pb="tagU" autocomplete="off">${!reel && slides.length > 1 ? `<select data-pb="tagS">${slides.map((_, i) => `<option value="${i + 1}">imagem ${i + 1}</option>`).join('')}</select>` : ''}${H.btn('Marcar', 'pb.tagadd', {cls: 'sm'})}</div></div>
+        <div><label class="pb-l">Collab (convite, até 3)</label><div class="pb-tags">${cols}</div>
+          <div class="pb-add"><input placeholder="@perfil" data-pb="colU" autocomplete="off">${H.btn('Convidar', 'pb.coladd', {cls: 'sm'})}</div><small class="muted">A pessoa precisa aceitar o convite no Instagram dela.</small></div>
+      </div>
+      ${reel ? `<label class="pb-l">Música</label>${mus}
+      <label class="pb-l">Reel teste <small class="muted">(mostra primeiro só para quem não te segue)</small></label>
+      <div class="pb-radio">${[['', 'Reel normal'], ['MANUAL', 'Teste: eu decido se vai para o perfil'], ['SS_PERFORMANCE', 'Teste: o Instagram leva para o perfil se for bem']].map(([v, l]) => `<label><input type="radio" name="pbteste" value="${v}" data-pb="teste" ${e.teste === v ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+      ${e.teste ? '' : `<label class="pb-chk"><input type="checkbox" data-pb="feed" ${e.feed ? 'checked' : ''}> Mostrar também no feed do perfil</label>`}` : ''}
+      <label class="pb-l">Primeiro comentário <small class="muted">(sai logo depois de publicar)</small></label>
+      <textarea data-pb="comentario" rows="2" placeholder="Ex.: Comenta EU QUERO que eu te mando o link 💛">${esc(e.comentario)}</textarea>
+      <div class="pb-when"><label class="pb-l">Programar para</label><input type="date" data-pb="dia" value="${esc(e.dia)}"><input type="time" data-pb="hora" value="${esc(e.hora)}"><small class="muted">Horário de Brasília</small></div>
+      </fieldset>
+      ${pub ? '' : `<div class="pb-acts">${H.btn('💾 Salvar', 'pb.do', {cls: 'ghost', args: {a: 'salvar'}})}${p?.status === 'agendado' ? H.btn('Tirar da programação', 'pb.do', {cls: 'ghost', args: {a: 'cancelar'}}) : ''}${H.btn(p?.status === 'agendado' ? '⏰ Salvar e reprogramar' : '⏰ Programar', 'pb.do', {args: {a: 'agendar'}})}${H.btn(p?.status === 'erro' ? '📲 Tentar de novo agora' : '📲 Publicar agora', 'pb.do', {cls: 'primary', args: {a: 'publicar'}})}</div>`}`;
+  }
+
+  // digitação: guarda no rascunho sem redesenhar a tela
+  document.addEventListener('input', ev => { const el = ev.target.closest?.('[data-pb]'); if (!el || !PB.sel) return; const x = get(PB.sel); if (!x) return; const e = draft(x); const k = el.dataset.pb;
+    if (['legenda', 'comentario', 'dia', 'hora'].includes(k)) e[k] = el.value;
+    else if (k === 'va' || k === 'vv') { if (e.audio) e.audio[k] = +el.value; }
+    else if (k === 'feed') e.feed = el.checked;
+    else if (k === 'teste') { e.teste = el.value; e.dirty = true; App.render(); return; }
+    else return;
+    e.dirty = true;
+    if (k === 'legenda') { const c = $('#pbCount'); if (c) c.textContent = `${e.legenda.length}/2200 · ${(e.legenda.match(/#[\p{L}\d_]+/gu) || []).length}/30 hashtags · ${(e.legenda.match(/@[\w.]+/g) || []).length} @`; } });
+  document.addEventListener('change', ev => { const el = ev.target.closest?.('[data-pb="teste"],[data-pb="feed"]'); if (el) el.dispatchEvent(new Event('input', {bubbles: true})); });
+  document.addEventListener('keydown', ev => { const el = ev.target.closest?.('[data-pb="tagU"],[data-pb="colU"]'); if (el && ev.key === 'Enter') { ev.preventDefault(); runAct(el.dataset.pb === 'tagU' ? 'pb.tagadd' : 'pb.coladd', el, ev); } });
+  const uname = s => String(s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').split(/[/?#\s]/)[0].toLowerCase();
+  const okU = u => /^[\w.]{1,30}$/.test(u);
+  const cur = () => { const x = PB.sel && get(PB.sel); return x ? [x, draft(x)] : [null, null]; };
+
+  ACT['pb.sel'] = (el, ev, d) => { PB.sel = String(d.id); if (App.route?.tab !== 'publicar') location.hash = '#/social/publicar'; else App.render(); };
+  ACT['pb.f'] = (el, ev, d) => { PB.f = d.f; PB.sel = null; App.render(); };
+  ACT['pb.reload'] = async () => { PB.at = 0; await PB.load(true); UI.toast('Atualizado ✓'); };
+  ACT['pb.tagadd'] = () => { const [x, e] = cur(); if (!x) return; const u = uname($('[data-pb="tagU"]')?.value); if (!okU(u)) return UI.toast('Digite um @ válido', 'err'); const s = +($('[data-pb="tagS"]')?.value || 1); if (!e.marcar.some(t => t.u === u && (t.slide || 1) === s)) e.marcar.push({u, slide: s}); e.dirty = true; App.render(); setTimeout(() => $('[data-pb="tagU"]')?.focus(), 30); };
+  ACT['pb.tagrm'] = (el, ev, d) => { const [, e] = cur(); if (!e) return; e.marcar.splice(+d.i, 1); e.dirty = true; App.render(); };
+  ACT['pb.coladd'] = () => { const [x, e] = cur(); if (!x) return; const u = uname($('[data-pb="colU"]')?.value); if (!okU(u)) return UI.toast('Digite um @ válido', 'err'); if (e.collab.length >= 3) return UI.toast('O Instagram aceita até 3 collabs', 'err'); if (!e.collab.includes(u)) e.collab.push(u); e.dirty = true; App.render(); };
+  ACT['pb.colrm'] = (el, ev, d) => { const [, e] = cur(); if (!e) return; e.collab.splice(+d.i, 1); e.dirty = true; App.render(); };
+  ACT['pb.musrm'] = () => { const [, e] = cur(); if (!e) return; e.audio = null; e.dirty = true; App.render(); };
+
+  /* música: em alta ou pesquisa */
+  const msFmt = ms => { const s = Math.round((+ms || 0) / 1000); return s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : ''; };
+  async function musList(m, q) {
+    const box = $('.pb-ml', m.el); box.innerHTML = '<div class="empty small">Buscando…</div>';
+    try { const j = await IG.call('audios', {q}); PB.audios = j.audios || [];
+      box.innerHTML = `<div class="small muted" style="margin:4px 0 8px">${q ? `Resultados para “${esc(q)}”` : '🔥 Em alta agora no Instagram'} · só aparecem as músicas que a Meta libera para publicar por aplicativos</div>` + (PB.audios.map((a, i) => `<div class="pb-mrow">${a.capa ? `<img src="${esc(a.capa)}" referrerpolicy="no-referrer">` : '<span class="pb-mi">🎵</span>'}<div class="grow"><b>${esc(a.titulo)}</b><small>${esc(a.artista)}${a.ms ? ' · ' + msFmt(a.ms) : ''}</small></div>${a.ouvir ? `<audio src="${esc(a.ouvir)}" controls preload="none"></audio>` : ''}${a.link ? `<a class="btn sm ghost" href="${esc(a.link)}" target="_blank" rel="noopener">Ouvir ↗</a>` : ''}${H.btn('Usar', 'pb.mususe', {cls: 'sm primary', args: {i}})}</div>`).join('') || '<div class="empty small">Nada encontrado. Tente outro nome.</div>');
+    } catch (err) { box.innerHTML = `<div class="alert red small">${esc(err.message)}</div>`; }
+  }
+  ACT['pb.mus'] = () => { const [x] = cur(); if (!x) return;
+    const m = UI.open({title: 'Escolher música', sub: 'Em alta no Instagram ou pesquise pelo nome da música ou do artista', size: 'wide', body: `<div class="pb-add"><input id="pbMq" placeholder="Pesquisar música ou artista" autocomplete="off">${H.btn('Pesquisar', 'pb.musq', {cls: 'sm primary'})}${H.btn('🔥 Em alta', 'pb.musq', {cls: 'sm', args: {alta: 1}})}</div><div class="pb-ml"></div>`});
+    m.el.dataset.pbmus = '1'; $('#pbMq', m.el).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); musList(m, ev.target.value.trim()); } }); musList(m, ''); };
+  ACT['pb.musq'] = (el, ev, d) => { const m = UI.stack.find(s => s.el.dataset.pbmus); if (!m) return; const q = d.alta ? '' : ($('#pbMq', m.el)?.value || '').trim(); if (d.alta) $('#pbMq', m.el).value = ''; musList(m, q); };
+  ACT['pb.mususe'] = (el, ev, d) => { const [, e] = cur(); const a = PB.audios?.[+d.i]; if (!e || !a) return; e.audio = {id: a.id, titulo: a.titulo, artista: a.artista, va: e.audio?.va ?? 100, vv: e.audio?.vv ?? 100}; e.dirty = true; UI.stack.filter(s => s.el.dataset.pbmus).forEach(s => s.close()); App.render(); UI.toast('Música escolhida 🎵'); };
+
+  ACT['pb.do'] = async (el, ev, d) => {
+    const [x, e] = cur(); if (!x) return; const a = d.a; const quando = `${e.dia}T${e.hora || '12:00'}:00-03:00`;
+    if (a === 'agendar' && (!e.dia || !e.hora)) return UI.toast('Escolha o dia e o horário', 'err');
+    if (a === 'agendar' && Date.parse(quando) < Date.now() - 60e3) return UI.toast('Esse horário já passou. Use “Publicar agora” ou escolha outro horário.', 'err');
+    if (e.legenda.length > 2200) return UI.toast('A legenda passou de 2.200 caracteres', 'err');
+    if (a === 'publicar' && !await UI.confirm('Publicar agora no Instagram?', `<p>“${esc(x.titulo || '')}” vai para o seu perfil neste momento${e.teste ? ', como <b>reel teste</b>' : ''}.</p>${e.collab.length ? `<p class="small muted">Convite de collab para ${e.collab.map(u => '@' + esc(u)).join(', ')}.</p>` : ''}`, 'Publicar')) return;
+    if (a === 'cancelar' && !await UI.confirm('Tirar da programação?', 'O post volta para a lista de aprovados, com tudo o que você preencheu.', 'Tirar')) return;
+    const old = el.textContent; el.disabled = true; el.textContent = a === 'publicar' ? 'Publicando… (até 1 minuto)' : 'Salvando…';
+    try {
+      const j = await IG.call(a, {id: x.id, opcoes: opc(e), quando});
+      if (a === 'publicar') UI.toast(j.status === 'publicado' ? (j.aviso ? '✓ Publicado. ' + j.aviso : 'Publicado no Instagram ✓') : (j.msg || 'Enviado para o Instagram'), j.aviso ? 'err' : '');
+      else if (a === 'agendar') UI.toast(`Programado para ${fmtDH(j.quando)} ✓`); else if (a === 'cancelar') UI.toast('Saiu da programação'); else UI.toast('Salvo ✓');
+      x.legenda = e.legenda; delete PB.ed[x.id]; PB.at = 0; await PB.load(true); ES.at = 0; ES.load(true);
+    } catch (err) { UI.toast('⚠️ ' + err.message, 'err'); await IG.load(true); App.render(); }
+    finally { if (el.isConnected) { el.disabled = false; el.textContent = old; } }
+  };
+  // o botão 📲 do Estúdio agora abre a mesa de publicação
+  ACT['es.ig'] = (el, ev, d) => { UI.closeAll(); PB.sel = String(d.id); location.hash = '#/social/publicar'; };
+
+  /* ---------- CALENDÁRIO ---------- */
+  SOC.agenda = () => {
+    PB.load(); PB.loadMedia(PB.mes);
+    const from = PB.mes + '-01'; const first = parseISO(from); const start = addDays(from, -first.getDay()); const days = Array.from({length: 42}, (_, i) => addDays(start, i));
+    const items = {}; const add = (d, it) => (items[d] ||= []).push(it); const seen = new Set();
+    Object.values(IG.map).forEach(p => { const x = get(p.estudio_id); const t = x?.titulo || `Post ${p.estudio_id}`;
+      if (p.status === 'agendado' && p.quando) add(dayOf(p.quando), {k: 'prog', h: fmtH(p.quando), t, id: p.estudio_id, th: x ? thumb(x) : ''});
+      else if (p.status === 'publicado') { if (p.media_id) seen.add(String(p.media_id)); add(dayOf(p.updated_at), {k: 'pub', h: fmtH(p.updated_at), t, link: p.permalink, th: x ? thumb(x) : ''}); }
+      else if (p.status === 'erro') add(dayOf(p.quando || p.updated_at), {k: 'erro', h: p.quando ? fmtH(p.quando) : '', t, id: p.estudio_id});
+      else if (p.status === 'publicando') add(dayOf(p.updated_at), {k: 'prog', h: '⏳', t, id: p.estudio_id}); });
+    (PB.media[PB.mes] || []).forEach(m => { if (seen.has(String(m.ref))) return; const dd = m.data || {}; const at = dd.at || m.day;
+      add(dayOf(at) || m.day, {k: 'pub', h: dd.at ? fmtH(dd.at) : '', t: String(dd.caption || dd.type || 'Post').split('\n')[0].slice(0, 70) || 'Post', link: dd.link, th: dd.thumb || '', ig: 1}); });
+    PB.rows.filter(x => x.status === 'aprovado' && !['agendado', 'publicado', 'publicando', 'erro'].includes(st(x.id)?.status) && x.data >= today()).forEach(x => add(x.data, {k: 'sug', h: x.vaga || '', t: x.titulo || '', id: x.id}));
+    Object.values(items).forEach(l => l.sort((a, b) => String(a.h).localeCompare(String(b.h))));
+    const lbl = (l => l[0].toUpperCase() + l.slice(1))(parseISO(from).toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}));
+    const cell = d => { const l = items[d] || []; const out = d.slice(0, 7) !== PB.mes;
+      return `<div class="pb-day ${out ? 'out' : ''} ${d === today() ? 'hoje' : ''}"><div class="n">${+d.slice(8)}</div>${l.map(it => {
+        const inner = `${it.th ? `<span class="mt" style="background-image:url('${esc(it.th)}')"></span>` : ''}<span class="tx"><small>${it.k === 'pub' ? '✓' : it.k === 'prog' ? '⏰' : it.k === 'erro' ? '⚠️' : '○'} ${esc(it.h)}</small>${esc(it.t)}</span>`;
+        return it.link ? `<a class="pb-ev ${it.k}" href="${esc(it.link)}" target="_blank" rel="noopener" title="${esc(it.t)}">${inner}</a>` : it.id ? `<button class="pb-ev ${it.k}" data-act="pb.sel" data-id="${it.id}" title="${esc(it.t)}">${inner}</button>` : `<span class="pb-ev ${it.k}">${inner}</span>`; }).join('')}</div>`; };
+    const all = Object.entries(items).filter(([d]) => d.slice(0, 7) === PB.mes);
+    const nPub = all.reduce((s, [, l]) => s + l.filter(i => i.k === 'pub').length, 0), nProg = all.reduce((s, [, l]) => s + l.filter(i => i.k === 'prog').length, 0), nSug = all.reduce((s, [, l]) => s + l.filter(i => i.k === 'sug').length, 0);
+    const prox = Object.values(IG.map).filter(p => p.status === 'agendado' && p.quando).sort((a, b) => a.quando.localeCompare(b.quando)).slice(0, 12);
+    return `<div class="es-top"><button class="btn icon" data-act="pb.mes" data-n="-1">‹</button><strong style="min-width:150px;text-align:center">${esc(lbl)}</strong><button class="btn icon" data-act="pb.mes" data-n="1">›</button>${H.btn('Hoje', 'pb.mes', {cls: 'sm ghost', args: {n: 0}})}<span class="grow"></span>
+        <span class="pb-leg pub">✓ Postados ${nPub}</span><span class="pb-leg prog">⏰ Programados ${nProg}</span><span class="pb-leg sug">○ Aprovados sem horário ${nSug}</span>${H.btn('📲 Publicar', 'nav', {cls: 'sm primary', args: {to: '#/social/publicar'}})}</div>
+      <div class="pb-cal">${DIAS.map(d => `<div class="pb-dh">${d}</div>`).join('')}${days.map(cell).join('')}</div>
+      <div class="cols-main" style="margin-top:14px">${H.panel(H.head('Próximos programados', '', '', 'h3') + (prox.length ? `<div class="list">${prox.map(p => { const x = get(p.estudio_id); return `<button class="lrow pb-lrow" data-act="pb.sel" data-id="${p.estudio_id}"><span class="small" style="width:150px">${esc(fmtDH(p.quando))}</span><b class="grow">${esc(x?.titulo || 'Post ' + p.estudio_id)}</b>${p.opcoes?.teste ? '<span class="chip">🧪 teste</span>' : ''}${p.opcoes?.audio ? '<span class="chip">🎵</span>' : ''}${(p.opcoes?.collab || []).length ? '<span class="chip">🤝 collab</span>' : ''}</button>`; }).join('')}</div>` : H.empty('Nada programado ainda. Em Publicar, escolha um post aprovado e clique em Programar.')))}
+      ${H.panel(H.head('Como ler o calendário', '', '', 'h3') + `<p class="small">✓ <b>Postado</b>: já está no Instagram (clique para abrir). Inclui o que você postou direto pelo app.<br>⏰ <b>Programado</b>: sai sozinho no dia e hora (clique para mudar).<br>○ <b>Aprovado sem horário</b>: está pronto, falta programar.<br>⚠️ <b>Erro</b>: clique para ver o motivo e tentar de novo.</p>`)}</div>`;
+  };
+  ACT['pb.mes'] = (el, ev, d) => { PB.mes = +d.n === 0 ? today().slice(0, 7) : addMonths(PB.mes + '-01', +d.n).slice(0, 7); App.render(); };
+
+  /* ---------- ARQUIVO ---------- */
+  SOC.arquivo = () => H.panel(H.head('Arquivo', 'Telas antigas que saíram do menu para deixar Redes Sociais mais simples. Nada foi apagado: abra quando precisar.', '', 'h3')
+    + `<div class="pb-arq">${ARQ.map(([k, n, s]) => `<button class="stat" data-act="nav" data-to="#/social/${k}" style="text-align:left;cursor:pointer"><div class="label">${esc(n)}</div><div class="help">${esc(s)}</div></button>`).join('')}</div>`);
+
+  /* ---------- visual ---------- */
+  const css = `.pb-conn{font-size:12px;font-weight:700;color:#2e7d4f}
+.pb-chip{display:inline-block;color:#fff;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-top:4px;width:max-content}
+.pb-prog{background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:10px 12px;margin-bottom:12px}.pb-prow{display:flex;gap:8px;overflow-x:auto;padding-top:8px}
+.pb-pc{display:flex;gap:8px;align-items:center;min-width:220px;max-width:260px;border:1px solid var(--stroke);border-radius:10px;padding:6px;background:var(--panel2);cursor:pointer;text-align:left;color:inherit;font:inherit}.pb-pc.erro{border-color:#b3261e}
+.pb-pc .th{width:42px;height:52px;flex:none;border-radius:6px;background:var(--bg2) center/cover}.pb-pc small{display:block;font-size:11px;color:var(--mute)}.pb-pc b{font-size:12.5px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pb-grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}@media(max-width:900px){.pb-grid{grid-template-columns:1fr}}
+.pb-list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 220px);overflow:auto;position:sticky;top:10px}@media(max-width:900px){.pb-list{max-height:none;position:static}}
+.pb-lh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding:2px 2px 6px}
+.pb-item{display:flex;gap:10px;align-items:center;border:1px solid var(--stroke);border-radius:12px;padding:6px;background:var(--panel);cursor:pointer;text-align:left;color:inherit;font:inherit}.pb-item:hover{border-color:var(--gold2)}.pb-item.on{border-color:var(--gold2);box-shadow:0 0 0 2px var(--gold2) inset}
+.pb-item .th{position:relative;width:58px;height:72px;flex:none;border-radius:8px;background:var(--bg2) center/cover}.pb-item .th i{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-style:normal;font-size:10px;padding:1px 5px;border-radius:6px}
+.pb-item .bd{display:flex;flex-direction:column;gap:2px;min-width:0}.pb-item small{font-size:11px;color:var(--mute)}.pb-item b{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pb-ed{padding:16px}.pb-head{display:flex;gap:10px;align-items:flex-start}.pb-head h3{margin:2px 0 10px}
+.pb-sit{background:var(--panel2);border:1px solid var(--stroke);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}.pb-sit.erro{border-color:#b3261e;color:#b3261e}
+.pb-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.pb-strip figure{margin:0;position:relative;flex:none}.pb-strip img{height:230px;border-radius:10px;border:1px solid var(--stroke);display:block}.pb-strip figcaption{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}
+.pb-vid{width:min(100%,250px);aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#111;margin-bottom:6px}.pb-vid iframe,.pb-vid img{width:100%;height:100%;border:0;object-fit:cover}
+.pb-f{border:0;padding:0;margin:0;min-width:0}.pb-l{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--mute);margin:14px 0 5px}
+.pb-cap,.pb-f textarea{width:100%;border:1px solid var(--stroke);border-radius:10px;padding:10px;font:inherit;font-size:14px;line-height:1.45;background:var(--panel2);color:var(--ink);resize:vertical}
+.pb-row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.pb-row2{grid-template-columns:1fr}}
+.pb-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.pb-tag{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--stroke);border-radius:999px;padding:3px 4px 3px 10px;font-size:12.5px}.pb-tag button{border:0;background:transparent;cursor:pointer;color:var(--mute);font-size:12px}.pb-tag.big{padding:6px 6px 6px 12px;font-size:13.5px}
+.pb-add{display:flex;gap:6px;align-items:center}.pb-add input,.pb-add select,.pb-when input{border:1px solid var(--stroke);border-radius:8px;padding:7px 9px;font:inherit;background:var(--panel2);color:var(--ink);min-width:0}.pb-add input{flex:1}
+.pb-mus{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pb-vol{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.pb-radio{display:flex;flex-direction:column;gap:5px;font-size:13.5px}.pb-chk{display:flex;gap:6px;align-items:center;font-size:13.5px;margin-top:8px}
+.pb-when{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pb-when .pb-l{width:100%}
+.pb-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:0;background:var(--panel);padding:10px 0 2px}
+.pb-ml{max-height:60vh;overflow:auto}.pb-mrow{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--stroke)}.pb-mrow img,.pb-mi{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;background:var(--bg2)}.pb-mrow b{display:block;font-size:13.5px}.pb-mrow small{color:var(--mute);font-size:12px}.pb-mrow audio{height:30px;width:170px}
+.pb-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.pb-dh{font-size:12px;font-weight:700;color:var(--mute);text-align:center;padding:4px 0}
+.pb-day{min-height:112px;border:1px solid var(--stroke);border-radius:10px;background:var(--panel);padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}.pb-day.out{opacity:.45}.pb-day.hoje{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2) inset}.pb-day .n{font-size:12px;font-weight:700;color:var(--mute)}
+.pb-ev{display:flex;gap:5px;align-items:center;border-radius:7px;padding:3px;font-size:11.5px;line-height:1.2;text-decoration:none;color:inherit;border:1px solid transparent;background:var(--bg2);cursor:pointer;text-align:left;font-family:inherit;min-width:0}
+.pb-ev .mt{width:24px;height:30px;flex:none;border-radius:4px;background:#ccc center/cover}.pb-ev .tx{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.pb-ev small{display:block;font-weight:700;font-size:10.5px}
+.pb-ev.pub{background:#e5f3ea;border-color:#b9dcc6}.pb-ev.prog{background:#fbf0d9;border-color:#ecd08f}.pb-ev.erro{background:#fbe3e1;border-color:#e8a29b}.pb-ev.sug{background:transparent;border:1px dashed var(--stroke);color:var(--mute)}
+body.dark .pb-ev.pub{background:#1f3a2a;border-color:#2e5c41}body.dark .pb-ev.prog{background:#3d3118;border-color:#6b5426}body.dark .pb-ev.erro{background:#4a2220;border-color:#7a3530}
+.pb-leg{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--bg2)}.pb-leg.pub{color:#2e7d4f}.pb-leg.prog{color:#b8892f}.pb-leg.sug{color:var(--mute)}
+.pb-lrow{width:100%;border:0;background:transparent;cursor:pointer;text-align:left;font:inherit;color:inherit;gap:8px}
+.pb-arq{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+@media(max-width:700px){.pb-day{min-height:70px}.pb-ev .mt{display:none}.pb-ev{font-size:10px}}`;
+  { const s = document.createElement('style'); s.textContent = css; document.head.append(s); }
+  // painel de Redes Sociais: atalho para a mesa de publicação
+  try { setTimeout(() => PB.load(), 4000); } catch (e) {}
+})();
+
+</script>
 </body>
 </html>
