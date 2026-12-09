@@ -9077,7 +9077,8 @@ Auth.start(() => App.render());
    Os posts moram na tabela wl_estudio do Supabase: o Claude grava e lê direto, sem caixa de entrada.
    As abas antigas (Carrosséis, Reels, Calendário de Posts...) continuam existindo, guardadas em "Arquivo". */
 (() => {
-const VAGAS = [['08:00', 'Frase do dia', '☀'], ['11:00', 'Quadro do dia', '▦'], ['12:30', 'Reel', '▶'], ['17:00', 'Respiro', '☺'], ['19:30', 'Conversão', '◎']];
+const VAGAS = [['08:00', 'Frase do dia', '☀'], ['11:00', 'Quadro do dia', '▦'], ['12:30', 'Reel', '▶'], ['15:00', 'Muse do dia', '✦'], ['17:00', 'Respiro', '☺'], ['19:30', 'Conversão', '◎']];
+const VAGA_SET = new Set(VAGAS.map(v => v[0]));
 const STS = {
   ideia: ['Pauta para aprovar', '#9aa0a6'], aprovada: ['Pauta aprovada', '#5b8def'], descartada: ['Descartada', '#b4443c'],
   produzindo: ['Produzindo', '#e0a33a'], em_revisao: ['Para revisar', '#8a5cf6'], ajustar: ['Claude ajustando', '#e67e22'],
@@ -9240,6 +9241,14 @@ function viewWeek() {
       g += `<button type="button" class="es-cell ${esc(x.status)}" data-act="es.open" data-id="${x.id}"><div class="cv" style="${cv ? `background-image:url('${esc(cv)}')` : ''}">${cv ? '' : ic}</div><div class="bd">${ES.pill(x)}<div class="t">${esc(x.titulo)}</div><div class="muted" style="font-size:10.5px">${esc(FMT[x.formato] || x.formato)}${x.quadro ? ' · ' + esc(x.quadro) : ''}</div></div></button>`;
     });
   });
+  // posts extras (pedidos avulsos em outros horários) numa linha própria, para nada ficar escondido
+  if (ES.rows.some(r => days.includes(r.data) && !VAGA_SET.has(r.vaga))) {
+    g += `<div class="es-v">＋ Extra<small>outros horários</small></div>`;
+    days.forEach(d => {
+      const l = ES.rows.filter(r => r.data === d && !VAGA_SET.has(r.vaga) && r.status !== 'descartada');
+      g += l.length ? `<div class="es-cell" style="display:flex;flex-direction:column;gap:4px;padding:4px">${l.map(x => { const cv = ES.cover(x); return `<button type="button" class="es-cell ${esc(x.status)}" data-act="es.open" data-id="${x.id}" style="min-height:0"><div class="cv" style="${cv ? `background-image:url('${esc(cv)}')` : ''}"></div><div class="bd">${ES.pill(x)}<div class="t">${esc(x.vaga)} · ${esc(x.titulo)}</div></div></button>`; }).join('')}</div>` : `<div class="es-cell empty"></div>`;
+    });
+  }
   g += '</div>';
   const legend = `<div class="es-legend">${Object.values(STS).map(([n, c]) => `<span class="es-pill" style="background:${c}">${esc(n)}</span>`).join('')}</div>`;
   const has = ES.rows.some(r => r.data >= days[0] && r.data <= days[6]);
