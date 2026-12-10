@@ -9812,6 +9812,179 @@ body.dark .pb-ev.pub{background:#1f3a2a;border-color:#2e5c41}body.dark .pb-ev.pr
   try { setTimeout(() => PB.load(), 4000); } catch (e) {}
 })();
 
+
+/* WL V60 · 🌑 DARK: perfis sem rosto (setor próprio). Card por perfil; dentro, o estúdio do perfil:
+   revisar, editar (texto, pose e fundo por slide), pedir ajuste, aprovar, baixar e marcar como postado.
+   Os posts moram na tabela wl_dark do Supabase (coluna perfil). Não mexe no Estúdio de Redes Sociais. */
+(() => {
+const PERFIS = [
+  {id: 'infomagnetica', nome: 'InfoMagnética', handle: '@infomagnetica', quem: 'GenIA', desc: 'A GenIA ensina IA na prática. Carrosséis diários.', bg: 'linear-gradient(135deg,#2a170e 0%,#5a3524 55%,#c99a46 140%)'},
+];
+const STS = {em_revisao: ['Para revisar', '#8a5cf6'], ajustar: ['Claude ajustando', '#e67e22'], aprovado: ['Pronto para postar', '#3fb27f'], postado: ['Postado', '#1f7a4d'], descartada: ['Descartado', '#b4443c'], produzindo: ['Produzindo', '#e0a33a']};
+const POSES = [['G050', 'Apontando para você'], ['G045', 'Acenando'], ['G048', 'Feliz, mão no queixo'], ['G047', 'Entediada / deboche'], ['G021', 'Cansada, mão no rosto'], ['G009', 'Frustrada'], ['G044', 'Pensativa, olhando para cima'], ['G008', 'Sentada pensativa'], ['G029', 'Braços cruzados, confiante'], ['G051', 'Deitada, relaxada'], ['G016', 'Digitando no notebook'], ['G019', 'Apresentando no notebook'], ['G017', 'Digitando no celular'], ['G018', 'Celular, apontando'], ['G020', 'Caixa de infoproduto'], ['G010', 'Com o Muse digitando'], ['G012', 'Comemorando com o Muse'], ['G013', 'Apontando com o Muse'], ['G015', 'Acenando com o Muse'], ['G014', 'Chocolate quente com o Muse'], ['G001', 'Abraçando o Muse'], ['G028', 'Abraçando logo ChatGPT'], ['G035', 'Logo ChatGPT na mão'], ['G036', 'Apontando logo ChatGPT'], ['G004', 'Apresentando logo Claude'], ['G005', 'Logo Claude no rosto'], ['G030', 'Abraçando logo Claude'], ['G022', 'Logo Kiwify nas mãos'], ['G025', 'Apresentando logo Kiwify']];
+const FUNDOS = [['escuro', 'Escuro'], ['marrom', 'Marrom'], ['bege', 'Bege'], ['branco', 'Branco']];
+const CAMPO = {chamada: 'Frase de cima', titulo: 'Título', sub: 'Subtítulo', apoio_topo: 'Frase de apoio (em cima)', texto: 'Texto', selo: 'Selo / destaque', comando: 'Comando (prompt)', botao: 'Botão', assinatura: 'Assinatura', antes_titulo: 'Título do antes', depois_titulo: 'Título do depois', itens: 'Itens (um por linha)', antes: 'Antes (um por linha)', depois: 'Depois (um por linha)'};
+
+const DK = window.DK = {
+  rows: [], at: 0, busy: false, err: '', perfil: '', ed: null,
+  S() { return (App.S.dk ||= {view: 'revisar'}); },
+  async load(force) {
+    if (DK.busy || !Cloud.on()) return; if (!force && Date.now() - DK.at < 60e3) return;
+    DK.busy = true;
+    try { DK.rows = await Cloud.api(`wl_dark?owner_id=eq.${Cloud.owner()}&data=gte.${addDays(today(), -60)}&order=data.desc,ordem.asc&select=*`) || []; DK.at = Date.now(); DK.err = ''; }
+    catch (e) { DK.err = e.message || String(e); DK.at = Date.now(); }
+    finally { DK.busy = false; if (App.route?.area === 'dark') App.render(); }
+  },
+  async patch(id, body) {
+    const r = await Cloud.api(`wl_dark?id=eq.${id}`, {method: 'PATCH', body, prefer: 'return=representation'});
+    const n = r?.[0]; if (n) { const i = DK.rows.findIndex(x => x.id === n.id); if (i >= 0) DK.rows[i] = n; else DK.rows.push(n); } return n;
+  },
+  get(id) { return DK.rows.find(x => String(x.id) === String(id)); },
+  of(p, st) { return DK.rows.filter(x => x.perfil === p && (!st || (Array.isArray(st) ? st : [st]).includes(x.status))); },
+  imgs(x) { const m = x.midia || {}; return (m.imagens && m.imagens.length) ? m.imagens : (m.capa ? [m.capa] : []); },
+  pill(x) { const s = STS[x.status] || [x.status, '#999']; return `<span class="es-pill" style="background:${s[1]}">${esc(s[0])}</span>`; },
+};
+function addDays(iso, n) { const d = parseISO(iso); d.setDate(d.getDate() + n); return isoLocal(d); }
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const dia = iso => { const d = parseISO(iso); return d ? `${DIAS[d.getDay()]} ${fmtShort(iso)}` : ''; };
+
+{ const s = document.createElement('style'); s.textContent = `
+.dk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.dk-card{position:relative;border:0;border-radius:20px;overflow:hidden;min-height:230px;padding:22px;text-align:left;color:#F6EEE3;cursor:pointer;box-shadow:var(--shadow);font:inherit;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.dk-card:hover{transform:translateY(-2px);transition:transform .15s}
+.dk-card h3{margin:0;font-size:26px;font-family:Georgia,serif;font-style:italic;color:#F6EEE3}.dk-card .h{font-size:13px;opacity:.85}.dk-card .d{font-size:13px;opacity:.9}
+.dk-card .nums{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.dk-card .nums span{background:rgba(0,0,0,.35);border:1px solid rgba(233,197,120,.5);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.dk-card .bg{position:absolute;inset:0;z-index:-1}
+.dk-card.novo{background:var(--panel);color:var(--mute);border:2px dashed var(--stroke);align-items:center;justify-content:center;text-align:center;cursor:default}
+.dk-post{background:var(--panel);border:1px solid var(--stroke);border-radius:16px;padding:16px;margin-bottom:14px}
+.dk-post .meta{font-size:12.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.dk-post h3{margin:4px 0 10px;font-size:19px}
+.dk-ed{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:760px){.dk-ed{grid-template-columns:1fr}}
+.dk-ed label{display:block;font-size:12px;color:var(--mute);margin:10px 0 3px}.dk-ed select{width:100%}
+.dk-list{display:flex;flex-direction:column;gap:8px}.dk-row{display:grid;grid-template-columns:90px 70px 1fr auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--stroke);border-radius:12px;padding:8px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.dk-row .th{width:70px;height:88px;border-radius:8px;background:var(--bg2) center/cover no-repeat}
+`; document.head.append(s); }
+
+/* ---------- setor ---------- */
+NAV.dark = {name: 'Dark', icon: '◐', sub: 'Perfis sem rosto: conteúdo pronto todo dia para você revisar, aprovar e postar', tabs: [['perfis', 'Perfis']]};
+{ const all = {...NAV}; const keys = Object.keys(all).filter(k => k !== 'dark'); const at = keys.indexOf('social'); keys.splice(at >= 0 ? at + 1 : keys.length, 0, 'dark');
+  Object.keys(NAV).forEach(k => delete NAV[k]); keys.forEach(k => { NAV[k] = all[k]; }); }
+Views.sectors.dark = {perfis: r => (r.extra ? perfilView(r.extra) : listaPerfis())};
+
+function listaPerfis() {
+  if (!Cloud.on()) return H.panel(H.empty('O Dark precisa da nuvem ligada. Entre com e-mail e senha em Configurações › Nuvem.'));
+  DK.load();
+  const cards = PERFIS.map(p => { const n = s => DK.of(p.id, s).length;
+    return `<button type="button" class="dk-card" data-act="nav" data-to="#/dark/perfis/${p.id}" style="background:${p.bg}">
+      <div class="h">${esc(p.handle)} · apresentado pela ${esc(p.quem)}</div><h3>${esc(p.nome)}</h3><div class="d">${esc(p.desc)}</div>
+      <div class="nums"><span>👀 ${n('em_revisao')} para revisar</span><span>✍ ${n('ajustar')} em ajuste</span><span>📲 ${n('aprovado')} prontos</span></div></button>`; }).join('');
+  return H.panel(H.head('◐ Perfis Dark', 'Clique no perfil para ver os conteúdos do dia. O Claude produz, você revisa, edita, aprova e baixa para postar.', H.btn('↻ Atualizar', 'dk.reload', {cls: 'sm ghost'}))
+    + (DK.err ? `<div class="alert red">Não consegui carregar: ${esc(DK.err)}</div>` : '')
+    + `<div class="dk-grid">${cards}<div class="dk-card novo">＋ Novo perfil dark<br><small>Peça ao Claude para criar o próximo</small></div></div>`);
+}
+
+function viewer(x) {
+  const imgs = DK.imgs(x); if (!imgs.length) return '<div class="empty small">Ainda sem imagens.</div>'; const n = imgs.length;
+  return `<div class="es-viewer" data-n="${n}" data-i="0"><div class="es-stage">${imgs.map((u, i) => `<div class="es-sl ${i ? '' : 'on'}" data-i="${i}"><img ${i > 1 ? 'loading="lazy" ' : ''}src="${esc(PC.thumb(u, 1200))}" alt="" referrerpolicy="no-referrer"></div>`).join('')}
+    ${n > 1 ? `<button type="button" class="es-nav l" data-act="es.sl" data-d="-1" aria-label="Anterior">‹</button><button type="button" class="es-nav r" data-act="es.sl" data-d="1" aria-label="Próxima">›</button>` : ''}<span class="es-cnt">1/${n}</span></div>
+    ${n > 1 ? `<div class="es-strip">${imgs.map((u, i) => `<button type="button" class="${i ? '' : 'on'}" data-act="es.sl" data-to="${i}"><img loading="lazy" src="${esc(PC.thumb(u, 200))}" alt="" referrerpolicy="no-referrer"></button>`).join('')}</div>` : ''}</div>`;
+}
+function meta(x) { return `<div class="meta"><span>📅 ${esc(dia(x.data))}${x.vaga ? ' · ' + esc(x.vaga) : ''}</span>${x.quadro ? `<span>▦ ${esc(x.quadro)}</span>` : ''}${x.funcao ? `<span>◎ ${esc(x.funcao)}</span>` : ''}${x.palavra ? `<span>💬 ${esc(x.palavra)}</span>` : ''}<span>${DK.imgs(x).length} slides</span></div>`; }
+function acoes(x) {
+  const st = x.status, b = [];
+  if (DK.imgs(x).length && x.fonte?.spec) b.push(H.btn('✏️ Editar', 'dk.ed', {args: {id: x.id}}));
+  if (st !== 'postado') b.push(H.btn('🎤 Pedir ajuste', 'dk.fb', {args: {id: x.id}}));
+  if (x.legenda) b.push(H.btn('⧉ Copiar legenda', 'dk.copy', {args: {id: x.id}}));
+  if (DK.imgs(x).length) b.push(H.btn(`⇩ Baixar ${DK.imgs(x).length} imagens`, 'dk.dl', {args: {id: x.id}}));
+  if (st === 'em_revisao') b.push(H.btn('✓ Aprovar', 'dk.set', {cls: 'primary', args: {id: x.id, st: 'aprovado'}}));
+  if (st === 'aprovado') b.push(H.btn('✓ Postei', 'dk.set', {cls: 'primary', args: {id: x.id, st: 'postado'}}));
+  if (['em_revisao', 'aprovado', 'ajustar'].includes(st)) b.push(H.btn('✕', 'dk.set', {cls: 'ghost danger', title: 'Descartar', args: {id: x.id, st: 'descartada'}}));
+  return `<div class="es-acts" style="justify-content:flex-start">${b.join('')}</div>`;
+}
+function postCard(x) {
+  return `<div class="dk-post">${meta(x)}${DK.pill(x)}<h3>${esc(x.titulo || '(sem título)')}</h3>${viewer(x)}
+    ${x.status === 'ajustar' && x.feedback ? `<div class="alert small" style="margin:8px 0">✍ Pedido ao Claude: ${esc(x.feedback)}</div>` : ''}
+    ${x.legenda ? `<details style="margin-top:8px"><summary class="small muted">Ver legenda</summary><div class="es-field"><div>${esc(x.legenda)}</div></div></details>` : ''}${acoes(x)}</div>`;
+}
+function perfilView(pid) {
+  const p = PERFIS.find(z => z.id === pid); if (!p) return H.panel(H.empty('Perfil não encontrado.'));
+  if (!Cloud.on()) return H.panel(H.empty('O Dark precisa da nuvem ligada.'));
+  DK.load(); const S = DK.S();
+  const n = s => DK.of(pid, s).length;
+  const tab = (v, l, c) => H.btn(`${l}${c ? `<span class="es-count">${c}</span>` : ''}`, 'dk.view', {cls: 'sm ' + (S.view === v ? 'primary' : ''), args: {v}});
+  const top = `<div class="es-top">${H.btn('‹ Perfis', 'nav', {cls: 'sm ghost', args: {to: '#/dark/perfis'}})}<div class="seg">${tab('revisar', '👀 Revisar', n('em_revisao'))}${tab('ajuste', '✍ Em ajuste', n('ajustar'))}${tab('prontos', '📲 Prontos para postar', n('aprovado'))}${tab('todos', '▦ Todos')}</div><div class="grow"></div>${H.btn('↻ Atualizar', 'dk.reload', {cls: 'sm ghost'})}</div>`;
+  let body;
+  if (DK.err) body = `<div class="alert red">Não consegui carregar: ${esc(DK.err)}</div>`;
+  else if (!DK.at) body = H.empty('Carregando…');
+  else if (S.view === 'todos') { const l = DK.of(pid).filter(x => x.status !== 'descartada');
+    body = l.length ? `<div class="dk-list">${l.map(x => { const u = DK.imgs(x)[0]; return `<button type="button" class="dk-row" data-act="dk.open" data-id="${x.id}"><span class="small"><b>${esc(dia(x.data))}</b><br>${esc(x.vaga || '')}</span><span class="th" style="${u ? `background-image:url('${esc(PC.thumb(u, 200))}')` : ''}"></span><span><b>${esc(x.titulo || '')}</b><br><span class="small muted">${esc(x.quadro || '')}</span></span>${DK.pill(x)}</button>`; }).join('')}</div>` : H.empty('Nenhum conteúdo ainda.'); }
+  else { const st = {revisar: 'em_revisao', ajuste: 'ajustar', prontos: 'aprovado'}[S.view] || 'em_revisao';
+    const l = DK.of(pid, st).sort((a, b) => String(a.data).localeCompare(String(b.data)) || a.ordem - b.ordem);
+    body = l.length ? l.map(postCard).join('') : H.empty({em_revisao: 'Nada para revisar agora. O Claude produz os carrosséis do dia de madrugada.', ajustar: 'Nenhum ajuste pendente.', aprovado: 'Nenhum post aprovado esperando. Aprove na aba Revisar.'}[st]); }
+  return H.panel(H.head(`◐ ${p.nome}`, `${esc(p.handle)} · apresentado pela ${esc(p.quem)}. Revise, edite o texto ou a pose de cada slide, aprove e baixe para postar.`) + top + body);
+}
+
+/* ---------- ações ---------- */
+const close = id => { [...UI.stack].filter(s => s.el.dataset.dkid === String(id)).forEach(s => s.close()); };
+ACT['dk.reload'] = async () => { DK.at = 0; await DK.load(true); UI.toast('Atualizado ✓'); };
+ACT['dk.view'] = (el, e, d) => { DK.S().view = d.v; App.render(); };
+ACT['dk.open'] = (el, e, d) => { const x = DK.get(d.id); if (!x) return; const m = UI.open({title: x.titulo, sub: dia(x.data), size: 'lg', body: postCard(x)}); m.el.dataset.dkid = x.id; };
+ACT['dk.set'] = async (el, e, d) => {
+  if (d.st === 'descartada' && !await UI.confirm('Descartar este conteúdo?', 'Ele sai da lista. Dá para recuperar pedindo ao Claude.', 'Descartar', true)) return;
+  await DK.patch(d.id, {status: d.st}); close(d.id); UI.toast({aprovado: 'Aprovado ✓ Já está em Prontos para postar', postado: 'Marcado como postado ✓', descartada: 'Descartado'}[d.st] || 'Feito ✓'); App.render(); };
+ACT['dk.copy'] = (el, e, d) => { const x = DK.get(d.id); UI.copy(x?.legenda || ''); };
+ACT['dk.dl'] = (el, e, d) => { const x = DK.get(d.id); if (!x) return;
+  DK.imgs(x).forEach((u, j) => setTimeout(() => { const a = document.createElement('a'); a.href = PC.dl(u); a.target = '_blank'; a.rel = 'noopener'; a.download = ''; document.body.append(a); a.click(); a.remove(); }, j * 700));
+  UI.toast('Baixando as imagens na ordem… se o navegador pedir, permita vários downloads'); };
+ACT['dk.fb'] = (el, e, d) => {
+  const x = DK.get(d.id); if (!x) return; const vw = el?.closest('.dk-post')?.querySelector('.es-viewer'); const i = vw ? +vw.dataset.i : 0;
+  const m = UI.open({kind: 'dialog', title: 'O que você quer mudar?', sub: esc(x.titulo || ''), body: `<p class="small muted">Escreva do seu jeito. O Claude refaz só o que você apontar e devolve para revisar.</p><textarea class="es-fb" id="dkFb">${esc(vw && +vw.dataset.n > 1 ? `Na imagem ${i + 1}: ` : '')}</textarea>`,
+    foot: `<button class="btn" data-close>Cancelar</button><button class="btn primary" data-send>Enviar para o Claude</button>`});
+  $('[data-send]', m.el).onclick = async () => { const fb = $('#dkFb', m.el).value.trim(); if (!fb) return UI.toast('Escreva o que mudar', 'err');
+    await DK.patch(x.id, {status: 'ajustar', feedback: fb}); m.close(); close(x.id); UI.toast('Enviado ✓ O Claude refaz e devolve para revisão'); App.render(); };
+};
+
+/* ---------- editor: texto, pose e fundo de cada slide ---------- */
+const asText = v => Array.isArray(v) ? v.map(z => typeof z === 'string' ? z : (z.texto || '')).join('\n') : String(v ?? '');
+function edHtml() {
+  const E = DK.ed, i = E.i, sl = E.spec.slides[i] || {}, ch = E.ch[i] || {}; const u = E.imgs[i];
+  const campos = Object.keys(CAMPO).filter(k => sl[k] !== undefined);
+  const val = k => ch.campos?.[k] ?? asText(sl[k]);
+  const poseAtual = ch.pose ?? sl.pose?.id ?? ''; const fundoAtual = ch.fundo ?? sl.fundo ?? '';
+  return `<div class="dk-ed"><div><div class="es-stage" style="width:100%"><div class="es-sl on"><img src="${esc(PC.thumb(u, 1200))}" referrerpolicy="no-referrer" alt=""></div><span class="es-cnt">${i + 1}/${E.imgs.length}</span>
+      ${E.imgs.length > 1 ? `<button type="button" class="es-nav l" data-act="dked.sl" data-d="-1">‹</button><button type="button" class="es-nav r" data-act="dked.sl" data-d="1">›</button>` : ''}</div>
+      <div class="es-strip">${E.imgs.map((v, k) => `<button type="button" class="${k === i ? 'on' : ''}" data-act="dked.sl" data-to="${k}">${E.ch[k] ? '<span style="position:absolute;margin:2px;background:#d4a73a;color:#111;border-radius:6px;font-size:10px;padding:0 4px">editado</span>' : ''}<img loading="lazy" src="${esc(PC.thumb(v, 200))}" alt="" referrerpolicy="no-referrer"></button>`).join('')}</div></div>
+    <div><b>Slide ${i + 1}</b> <span class="small muted">· use *asteriscos* para deixar a palavra dourada</span>
+      ${campos.map(k => `<label>${esc(CAMPO[k])}</label><textarea class="es-fb dk-f" data-k="${k}" style="min-height:${['comando', 'itens', 'antes', 'depois', 'texto'].includes(k) ? 110 : 64}px">${esc(val(k))}</textarea>`).join('')}
+      <label>Pose da GenIA</label><select class="dk-pose"><option value="">${sl.pose ? 'Manter' : 'Sem personagem'}</option>${POSES.map(([id, n]) => `<option value="${id}" ${id === poseAtual ? 'selected' : ''}>${id} · ${esc(n)}</option>`).join('')}${sl.pose ? '<option value="nenhuma">Tirar a personagem</option>' : ''}</select>
+      <label>Fundo</label><select class="dk-fundo">${FUNDOS.map(([k, n]) => `<option value="${k}" ${k === fundoAtual ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label>Algo mais neste slide? (opcional)</label><textarea class="es-fb dk-obs" style="min-height:54px" placeholder="Ex.: deixa a GenIA maior, troca a palavra dourada">${esc(ch.obs || '')}</textarea></div></div>`;
+}
+function edSave() {
+  const E = DK.ed; if (!E) return; const i = E.i, sl = E.spec.slides[i] || {}; const ch = {campos: {}};
+  $$('.dk-f', E.m.el).forEach(t => { const k = t.dataset.k; if (t.value !== asText(sl[k])) ch.campos[k] = t.value; });
+  const ps = $('.dk-pose', E.m.el)?.value; if (ps && ps !== (sl.pose?.id || '')) ch.pose = ps;
+  const fd = $('.dk-fundo', E.m.el)?.value; if (fd && fd !== (sl.fundo || '')) ch.fundo = fd;
+  const ob = $('.dk-obs', E.m.el)?.value.trim(); if (ob) ch.obs = ob;
+  if (!Object.keys(ch.campos).length) delete ch.campos;
+  if (Object.keys(ch).length) E.ch[i] = ch; else delete E.ch[i];
+}
+const edRender = () => { const b = $('#dkEd', DK.ed.m.el); if (b) b.innerHTML = edHtml(); };
+ACT['dk.ed'] = (el, e, d) => {
+  const x = DK.get(d.id); if (!x) return; const spec = x.fonte?.spec; if (!spec?.slides) return UI.toast('Este post não tem o arquivo de edição. Use "Pedir ajuste".', 'err');
+  const m = UI.open({title: '✏️ Editar carrossel', sub: x.titulo || '', size: 'lg', body: '<div id="dkEd"></div>', foot: `<button class="btn" data-close>Cancelar</button>${H.btn('Salvar e gerar de novo', 'dked.save', {cls: 'primary'})}`});
+  DK.ed = {id: x.id, spec, imgs: DK.imgs(x), i: 0, ch: {}, m}; edRender();
+};
+ACT['dked.sl'] = (el, e, d) => { const E = DK.ed; if (!E) return; edSave(); const n = E.imgs.length; E.i = d.to !== undefined ? +d.to : ((E.i + (+d.d)) % n + n) % n; edRender(); };
+ACT['dked.save'] = async () => {
+  const E = DK.ed; if (!E) return; edSave();
+  const slides = Object.entries(E.ch).map(([i, c]) => ({i: +i + 1, ...c})); if (!slides.length) return UI.toast('Você não mudou nada ainda', 'err');
+  const resumo = slides.map(s => `slide ${s.i}` + [s.campos && ' texto', s.pose && ' pose', s.fundo && ' fundo', s.obs && ' observação'].filter(Boolean).join(',')).join('; ');
+  await DK.patch(E.id, {edicao: {tipo: 'genia_slides', slides, em: new Date().toISOString()}, status: 'ajustar', feedback: `Editado no editor: ${resumo}. Aplicar exatamente o que está em "edicao", sem mudar mais nada.`});
+  E.m.close(); DK.ed = null; UI.toast('Salvo! O Claude gera a versão nova e devolve para você revisar.'); App.render();
+};
+})();
+
 </script>
 </body>
 </html>
