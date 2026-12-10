@@ -9841,7 +9841,8 @@ const DK = window.DK = {
   },
   get(id) { return DK.rows.find(x => String(x.id) === String(id)); },
   of(p, st) { return DK.rows.filter(x => x.perfil === p && (!st || (Array.isArray(st) ? st : [st]).includes(x.status))); },
-  imgs(x) { const m = x.midia || {}; return (m.imagens && m.imagens.length) ? m.imagens : (m.capa ? [m.capa] : []); },
+  reel(x) { return x.formato === 'reel'; },
+  imgs(x) { const m = x.midia || {}; if (x.formato === 'reel') return m.capa ? [m.capa] : []; return (m.imagens && m.imagens.length) ? m.imagens : (m.capa ? [m.capa] : []); },
   pill(x) { const s = STS[x.status] || [x.status, '#999']; return `<span class="es-pill" style="background:${s[1]}">${esc(s[0])}</span>`; },
 };
 function addDays(iso, n) { const d = parseISO(iso); d.setDate(d.getDate() + n); return isoLocal(d); }
@@ -9862,6 +9863,7 @@ const dia = iso => { const d = parseISO(iso); return d ? `${DIAS[d.getDay()]} ${
 .dk-ed{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:760px){.dk-ed{grid-template-columns:1fr}}
 .dk-ed label{display:block;font-size:12px;color:var(--mute);margin:10px 0 3px}.dk-ed select{width:100%}
 .dk-list{display:flex;flex-direction:column;gap:8px}.dk-row{display:grid;grid-template-columns:90px 70px 1fr auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--stroke);border-radius:12px;padding:8px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.dk-vid{width:min(100%,320px);aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#000;margin:6px 0 10px}.dk-vid iframe{width:100%;height:100%;border:0}
 .dk-row .th{width:70px;height:88px;border-radius:8px;background:var(--bg2) center/cover no-repeat}
 `; document.head.append(s); }
 
@@ -9884,25 +9886,28 @@ function listaPerfis() {
 }
 
 function viewer(x) {
+  if (DK.reel(x)) { const m = x.midia || {}; const id = PC.did(m.video || ''); if (!id) return '<div class="empty small">Vídeo ainda não chegou.</div>';
+    return `<div class="dk-vid"><iframe src="https://drive.google.com/file/d/${id}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe></div>`; }
   const imgs = DK.imgs(x); if (!imgs.length) return '<div class="empty small">Ainda sem imagens.</div>'; const n = imgs.length;
   return `<div class="es-viewer" data-n="${n}" data-i="0"><div class="es-stage">${imgs.map((u, i) => `<div class="es-sl ${i ? '' : 'on'}" data-i="${i}"><img ${i > 1 ? 'loading="lazy" ' : ''}src="${esc(PC.thumb(u, 1200))}" alt="" referrerpolicy="no-referrer"></div>`).join('')}
     ${n > 1 ? `<button type="button" class="es-nav l" data-act="es.sl" data-d="-1" aria-label="Anterior">‹</button><button type="button" class="es-nav r" data-act="es.sl" data-d="1" aria-label="Próxima">›</button>` : ''}<span class="es-cnt">1/${n}</span></div>
     ${n > 1 ? `<div class="es-strip">${imgs.map((u, i) => `<button type="button" class="${i ? '' : 'on'}" data-act="es.sl" data-to="${i}"><img loading="lazy" src="${esc(PC.thumb(u, 200))}" alt="" referrerpolicy="no-referrer"></button>`).join('')}</div>` : ''}</div>`;
 }
-function meta(x) { return `<div class="meta"><span>📅 ${esc(dia(x.data))}${x.vaga ? ' · ' + esc(x.vaga) : ''}</span>${x.quadro ? `<span>▦ ${esc(x.quadro)}</span>` : ''}${x.funcao ? `<span>◎ ${esc(x.funcao)}</span>` : ''}${x.palavra ? `<span>💬 ${esc(x.palavra)}</span>` : ''}<span>${DK.imgs(x).length} slides</span></div>`; }
+function meta(x) { return `<div class="meta"><span>📅 ${esc(dia(x.data))}${x.vaga ? ' · ' + esc(x.vaga) : ''}</span>${x.quadro ? `<span>▦ ${esc(x.quadro)}</span>` : ''}${x.funcao ? `<span>◎ ${esc(x.funcao)}</span>` : ''}${x.palavra ? `<span>💬 ${esc(x.palavra)}</span>` : ''}<span>${DK.reel(x) ? `🎬 Reel · ${(x.midia || {}).voz ? '🎙 com a sua voz' : '🎵 com música em alta'}${(x.midia || {}).seg ? ' · ' + Math.round(x.midia.seg) + 's' : ''}` : DK.imgs(x).length + ' slides'}</span></div>`; }
 function acoes(x) {
   const st = x.status, b = [];
-  if (DK.imgs(x).length && x.fonte?.spec) b.push(H.btn('🎨 Abrir no estúdio', 'dk.ed', {cls: 'primary', args: {id: x.id}}));
+  if (!DK.reel(x) && DK.imgs(x).length && x.fonte?.spec) b.push(H.btn('🎨 Abrir no estúdio', 'dk.ed', {cls: 'primary', args: {id: x.id}}));
   if (st !== 'postado') b.push(H.btn('🎤 Pedir ajuste', 'dk.fb', {args: {id: x.id}}));
   if (x.legenda) b.push(H.btn('⧉ Copiar legenda', 'dk.copy', {args: {id: x.id}}));
-  if (DK.imgs(x).length) b.push(H.btn(`⇩ Baixar ${DK.imgs(x).length} imagens`, 'dk.dl', {args: {id: x.id}}));
+  if (DK.reel(x)) { if ((x.midia || {}).video) b.push(H.btn('⇩ Baixar vídeo', 'dk.dl', {args: {id: x.id}})); if ((x.midia || {}).capa) b.push(H.btn('⇩ Capa', 'dk.dlcapa', {cls: 'ghost', args: {id: x.id}})); }
+  else if (DK.imgs(x).length) b.push(H.btn(`⇩ Baixar ${DK.imgs(x).length} imagens`, 'dk.dl', {args: {id: x.id}}));
   if (st === 'em_revisao') b.push(H.btn('✓ Aprovar', 'dk.set', {cls: 'primary', args: {id: x.id, st: 'aprovado'}}));
   if (st === 'aprovado') b.push(H.btn('✓ Postei', 'dk.set', {cls: 'primary', args: {id: x.id, st: 'postado'}}));
   if (['em_revisao', 'aprovado', 'ajustar'].includes(st)) b.push(H.btn('✕', 'dk.set', {cls: 'ghost danger', title: 'Descartar', args: {id: x.id, st: 'descartada'}}));
   return `<div class="es-acts" style="justify-content:flex-start">${b.join('')}</div>`;
 }
 function postCard(x) {
-  return `<div class="dk-post">${meta(x)}${DK.pill(x)}<h3>${esc(x.titulo || '(sem título)')}</h3>${viewer(x)}
+  return `<div class="dk-post">${meta(x)}${DK.pill(x)}<h3>${esc(x.titulo || '(sem título)')}</h3>${viewer(x)}${DK.reel(x) && (x.midia || {}).audio ? `<div class="alert small" style="margin:8px 0">🎵 <b>Na hora de postar:</b> ${esc(x.midia.audio)}</div>` : ''}
     ${x.status === 'ajustar' && x.feedback ? `<div class="alert small" style="margin:8px 0">✍ Pedido ao Claude: ${esc(x.feedback)}</div>` : ''}
     ${x.legenda ? `<details style="margin-top:8px"><summary class="small muted">Ver legenda</summary><div class="es-field"><div>${esc(x.legenda)}</div></div></details>` : ''}${acoes(x)}</div>`;
 }
@@ -9912,14 +9917,14 @@ function perfilView(pid) {
   DK.load(); const S = DK.S();
   const n = s => DK.of(pid, s).length;
   const tab = (v, l, c) => H.btn(`${l}${c ? `<span class="es-count">${c}</span>` : ''}`, 'dk.view', {cls: 'sm ' + (S.view === v ? 'primary' : ''), args: {v}});
-  const top = `<div class="es-top">${H.btn('‹ Perfis', 'nav', {cls: 'sm ghost', args: {to: '#/dark/perfis'}})}<div class="seg">${tab('revisar', '👀 Revisar', n('em_revisao'))}${tab('ajuste', '✍ Em ajuste', n('ajustar'))}${tab('prontos', '📲 Prontos para postar', n('aprovado'))}${tab('todos', '▦ Todos')}</div><div class="grow"></div>${H.btn('↻ Atualizar', 'dk.reload', {cls: 'sm ghost'})}</div>`;
+  const top = `<div class="es-top">${H.btn('‹ Perfis', 'nav', {cls: 'sm ghost', args: {to: '#/dark/perfis'}})}<div class="seg">${tab('revisar', '👀 Revisar', n('em_revisao'))}${tab('ajuste', '✍ Em ajuste', n('ajustar'))}${tab('prontos', '📲 Prontos para postar', n('aprovado'))}${tab('todos', '▦ Todos')}</div><div class="seg">${[['', 'Tudo'], ['carrossel', '🖼 Carrosséis'], ['reel', '🎬 Reels']].map(([v, l]) => H.btn(l, 'dk.tipo', {cls: 'sm ' + ((S.tipo || '') === v ? 'primary' : ''), args: {v}})).join('')}</div><div class="grow"></div>${H.btn('↻ Atualizar', 'dk.reload', {cls: 'sm ghost'})}</div>`;
   let body;
   if (DK.err) body = `<div class="alert red">Não consegui carregar: ${esc(DK.err)}</div>`;
   else if (!DK.at) body = H.empty('Carregando…');
-  else if (S.view === 'todos') { const l = DK.of(pid).filter(x => x.status !== 'descartada');
+  else if (S.view === 'todos') { const l = DK.of(pid).filter(x => x.status !== 'descartada' && (!S.tipo || (S.tipo === 'reel') === DK.reel(x)));
     body = l.length ? `<div class="dk-list">${l.map(x => { const u = DK.imgs(x)[0]; return `<button type="button" class="dk-row" data-act="dk.open" data-id="${x.id}"><span class="small"><b>${esc(dia(x.data))}</b><br>${esc(x.vaga || '')}</span><span class="th" style="${u ? `background-image:url('${esc(PC.thumb(u, 200))}')` : ''}"></span><span><b>${esc(x.titulo || '')}</b><br><span class="small muted">${esc(x.quadro || '')}</span></span>${DK.pill(x)}</button>`; }).join('')}</div>` : H.empty('Nenhum conteúdo ainda.'); }
   else { const st = {revisar: 'em_revisao', ajuste: 'ajustar', prontos: 'aprovado'}[S.view] || 'em_revisao';
-    const l = DK.of(pid, st).sort((a, b) => String(a.data).localeCompare(String(b.data)) || a.ordem - b.ordem);
+    const l = DK.of(pid, st).filter(x => !S.tipo || (S.tipo === 'reel') === DK.reel(x)).sort((a, b) => String(a.data).localeCompare(String(b.data)) || a.ordem - b.ordem);
     body = l.length ? l.map(postCard).join('') : H.empty({em_revisao: 'Nada para revisar agora. O Claude produz os carrosséis do dia de madrugada.', ajustar: 'Nenhum ajuste pendente.', aprovado: 'Nenhum post aprovado esperando. Aprove na aba Revisar.'}[st]); }
   return H.panel(H.head(`◐ ${p.nome}`, `${esc(p.handle)} · apresentado pela ${esc(p.quem)}. Revise, edite o texto ou a pose de cada slide, aprove e baixe para postar.`) + top + body);
 }
@@ -9928,12 +9933,16 @@ function perfilView(pid) {
 const close = id => { [...UI.stack].filter(s => s.el.dataset.dkid === String(id)).forEach(s => s.close()); };
 ACT['dk.reload'] = async () => { DK.at = 0; await DK.load(true); UI.toast('Atualizado ✓'); };
 ACT['dk.view'] = (el, e, d) => { DK.S().view = d.v; App.render(); };
+ACT['dk.tipo'] = (el, e, d) => { DK.S().tipo = d.v || ''; App.render(); };
 ACT['dk.open'] = (el, e, d) => { const x = DK.get(d.id); if (!x) return; const m = UI.open({title: x.titulo, sub: dia(x.data), size: 'lg', body: postCard(x)}); m.el.dataset.dkid = x.id; };
 ACT['dk.set'] = async (el, e, d) => {
   if (d.st === 'descartada' && !await UI.confirm('Descartar este conteúdo?', 'Ele sai da lista. Dá para recuperar pedindo ao Claude.', 'Descartar', true)) return;
   await DK.patch(d.id, {status: d.st}); close(d.id); UI.toast({aprovado: 'Aprovado ✓ Já está em Prontos para postar', postado: 'Marcado como postado ✓', descartada: 'Descartado'}[d.st] || 'Feito ✓'); App.render(); };
 ACT['dk.copy'] = (el, e, d) => { const x = DK.get(d.id); UI.copy(x?.legenda || ''); };
+const baixar = u => { const a = document.createElement('a'); a.href = PC.dl(u); a.target = '_blank'; a.rel = 'noopener'; a.download = ''; document.body.append(a); a.click(); a.remove(); };
+ACT['dk.dlcapa'] = (el, e, d) => { const x = DK.get(d.id); if (x?.midia?.capa) baixar(x.midia.capa); };
 ACT['dk.dl'] = (el, e, d) => { const x = DK.get(d.id); if (!x) return;
+  if (DK.reel(x)) { baixar(x.midia.video); return UI.toast('Baixando o vídeo… a música em alta você escolhe no Instagram na hora de postar'); }
   DK.imgs(x).forEach((u, j) => setTimeout(() => { const a = document.createElement('a'); a.href = PC.dl(u); a.target = '_blank'; a.rel = 'noopener'; a.download = ''; document.body.append(a); a.click(); a.remove(); }, j * 700));
   UI.toast('Baixando as imagens na ordem… se o navegador pedir, permita vários downloads'); };
 ACT['dk.fb'] = (el, e, d) => {
