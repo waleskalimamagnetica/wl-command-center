@@ -39,6 +39,38 @@ function poseHtml(s, f, base) {
   const tf = `${rot ? `rotate(${rot}deg) ` : ''}${p.flip ? 'scaleX(-1)' : ''}` || 'none';
   return `${glow}<img class="pose" data-role="pose" src="${src}" style="left:${p.left}px;top:${p.top}px;height:${p.h}px;transform-origin:${ox}% ${oy}%;transform:${tf};${clip}filter:${sombra}">`;
 }
+// ---------- elementos (blur, setas, objetos, textos livres e PNGs enviados) ----------
+const ELS = {
+  seta_curva: {vb: '0 0 240 160', d: '<path d="M18 140 C 60 40, 150 20, 210 60" fill="none" stroke-width="10" stroke-linecap="round"/><path d="M178 36 L214 62 L172 82" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'},
+  seta_reta: {vb: '0 0 240 80', d: '<path d="M14 40 H214" fill="none" stroke-width="10" stroke-linecap="round"/><path d="M180 12 L218 40 L180 68" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'},
+  seta_rabisco: {vb: '0 0 240 200', d: '<path d="M20 30 C 120 10, 60 110, 130 120 C 175 126, 190 150, 200 176" fill="none" stroke-width="8" stroke-linecap="round"/><path d="M172 160 L202 182 L214 148" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'},
+  seta_baixo: {vb: '0 0 140 220', d: '<path d="M40 14 C 110 60, 110 140, 70 200" fill="none" stroke-width="10" stroke-linecap="round"/><path d="M40 176 L68 204 L98 182" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'},
+  circulo: {vb: '0 0 300 160', d: '<path d="M40 90 C 30 30, 250 10, 275 70 C 300 130, 90 165, 40 120 C 15 95, 60 45, 150 38" fill="none" stroke-width="8" stroke-linecap="round"/>'},
+  sublinhado: {vb: '0 0 360 40', d: '<path d="M8 28 C 120 8, 240 6, 352 18" fill="none" stroke-width="9" stroke-linecap="round"/>'},
+  brilho: {vb: '0 0 40 40', fill: 1, d: '<path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0z"/>'},
+  brilhos: {vb: '0 0 120 100', fill: 1, d: '<path d="M40 10C41 30 50 39 70 40 50 41 41 50 40 70 39 50 30 41 10 40 30 39 39 30 40 10z"/><path d="M92 50C93 60 97 64 107 65 97 66 93 70 92 80 91 70 87 66 77 65 87 64 91 60 92 50z"/><path d="M88 6C89 13 92 16 99 17 92 18 89 21 88 28 87 21 84 18 77 17 84 16 87 13 88 6z"/>'},
+  check: {vb: '0 0 100 100', d: '<circle cx="50" cy="50" r="42" fill="none" stroke-width="7"/><path d="M30 52 L45 66 L72 36" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'},
+  xis: {vb: '0 0 100 100', d: '<circle cx="50" cy="50" r="42" fill="none" stroke-width="7"/><path d="M34 34 L66 66 M66 34 L34 66" fill="none" stroke-width="8" stroke-linecap="round"/>'},
+  coracao: {vb: '0 0 100 90', fill: 1, d: '<path d="M50 86S6 58 6 30A22 22 0 0 1 50 18a22 22 0 0 1 44 12C94 58 50 86 50 86z"/>'},
+  balao: {vb: '0 0 200 150', d: '<path d="M20 20h160a12 12 0 0 1 12 12v66a12 12 0 0 1-12 12H80l-34 28v-28H20a12 12 0 0 1-12-12V32a12 12 0 0 1 12-12z" fill="none" stroke-width="7" stroke-linejoin="round"/>'},
+  moldura: {vb: '0 0 300 200', d: '<rect x="8" y="8" width="284" height="184" rx="26" fill="none" stroke-width="6"/>'},
+  pilula: {vb: '0 0 300 90', fill: 1, d: '<rect x="0" y="0" width="300" height="90" rx="45"/>'},
+};
+const CORES = {dourado: 'url(#gold)', escuro: '#2a170e', claro: '#F6EEE3', marrom: '#5a3524', branco: '#ffffff', preto: '#111111'};
+const BLURS = {dourado: 'rgba(233,190,110,.75)', branco: 'rgba(255,255,255,.85)', marrom: 'rgba(120,70,40,.7)', laranja: 'rgba(230,130,60,.6)', preto: 'rgba(0,0,0,.6)'};
+function elHtml(e, n) {
+  const z = e.tras ? 1 : 6, rot = e.rot || 0, tf = `${rot ? `rotate(${rot}deg) ` : ''}${e.flip ? 'scaleX(-1)' : ''}` || 'none';
+  const base = `position:absolute;left:${e.left}px;top:${e.top}px;width:${e.w}px;height:${e.h}px;z-index:${z};opacity:${e.op ?? 1};transform:${tf};`;
+  const at = ` data-el="${n}" style="${base}`;
+  if (e.tipo === 'img') return `<img${at}object-fit:contain" src="${esc(e.src)}">`;
+  if (e.tipo === 'blur') return `<div${at}border-radius:50%;background:radial-gradient(closest-side, ${BLURS[e.cor] || BLURS.dourado}, transparent)"></div>`;
+  if (e.tipo === 'texto') { const c = e.cor || 'escuro'; const col = c === 'dourado' ? '' : `color:${CORES[c] || CORES.escuro};`;
+    return `<div${at}height:auto;${col}font-family:${e.fonte === 'sans' ? 'DM' : 'PF'};font-weight:${e.fonte === 'sans' ? 500 : 700};${e.italico ? 'font-style:italic;' : ''}font-size:${e.fs || 60}px;line-height:1.15;text-align:${e.alinhar || 'left'}"><span class="eltx ${c === 'dourado' ? 'gd' : ''}" data-et="${n}">${md(e.texto || '')}</span></div>`; }
+  const L = ELS[e.tipo] || ELS.brilho; const [, , vw, vh] = L.vb.split(' ').map(Number); const gid = `ge${n}_${e.tipo}`;
+  const cor = (e.cor || 'dourado') === 'dourado' ? `url(#${gid})` : (CORES[e.cor] || CORES.escuro);
+  const defs = `<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${vw}" y2="${vh}"><stop offset="0" stop-color="#f6dc98"/><stop offset=".5" stop-color="#d4a752"/><stop offset="1" stop-color="#a8752e"/></linearGradient></defs>`;
+  return `<svg${at}" viewBox="${L.vb}" preserveAspectRatio="none" ${L.fill ? `fill="${cor}" stroke="none"` : `stroke="${cor}" fill="none"`}>${defs}${L.d}</svg>`;
+}
 function ladoTexto(s) { const pz = s.pose; if (!pz || !pz.id) return 'cheio'; return ({dir: 'esq', esq: 'dir', centro: 'topo'})[pz.lado || 'dir'] || 'esq'; }
 function corpo(s) {
   // data-k = campo do carrossel (o estúdio usa para editar o texto direto na arte)
@@ -61,7 +93,7 @@ function slide(s, n, total, ultimo, base) {
   const seta = ultimo ? '' : `<svg class="prox" viewBox="0 0 84 50" preserveAspectRatio="xMidYMid meet"><path d="M4 25h70M54 8l20 17-20 17" fill="none" stroke="${f.dark ? '#e2bb6a' : '#8a5a1c'}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const c = s.caixa; const lt = c ? '' : (s.texto_lado || ladoTexto(s));
   const cst = c ? `left:${c.left}px;top:${c.top}px;width:${c.w}px;height:${c.h}px` : '';
-  return `<section class="s ${f.dark ? 'dark' : ''}" id="s${n}" style="background:${f.bg};color:${f.ink}">${DEFS}${arcs}${poseHtml(s, f, base)}
+  return `<section class="s ${f.dark ? 'dark' : ''}" id="s${n}" style="background:${f.bg};color:${f.ink}">${DEFS}${arcs}${poseHtml(s, f, base)}${(s.elementos || []).map(elHtml).join('')}
 <div class="tx ${lt}" data-role="texto" data-fit data-esc="${s.escala || 1}"${s.pos && Object.keys(s.pos).length ? ' data-nofit="1"' : ''} style="${cst}">${corpo(s)}</div>
 <div class="ass" style="color:${f.mute}">${ASS}</div>${seta}</section>`;
 }
@@ -88,7 +120,7 @@ function fit(root) {
   return out;
 }
 G.GENIA = {
-  POSES, FUNDOS, md, pose, fit,
+  POSES, FUNDOS, ELS, CORES, BLURS, md, pose, fit,
   css: base => CSS.split('FONTS/').join(base + 'fonts/'),
   defs: DEFS,
   html: (slides, base) => DEFS + slides.map((s, i) => slide(s, i + 1, slides.length, i === slides.length - 1, base)).join(''),

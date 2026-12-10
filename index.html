@@ -9947,7 +9947,7 @@ ACT['dk.fb'] = (el, e, d) => {
 /* ---------- estúdio da GenIA (jeito Canva): selecionar, mover, cantos, laterais, girar, sombra, escrever na arte ---------- */
 const GBASE = 'genia/';
 const H2I = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
-const loadGenia = () => window.GENIA ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = GBASE + 'render.js?v=7'; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o desenho da GenIA')); document.head.append(s); });
+const loadGenia = () => window.GENIA?.ELS ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = GBASE + 'render.js?v=8'; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o desenho da GenIA')); document.head.append(s); });
 const clone = o => JSON.parse(JSON.stringify(o));
 const asText = v => Array.isArray(v) ? v.map(z => typeof z === 'string' ? z : (z.texto || '')).join('\n') : String(v ?? '');
 const fromText = (old, txt) => { const lines = String(txt).split('\n').map(l => l.trim()).filter(Boolean); if (Array.isArray(old) && old.length && typeof old[0] === 'object') return lines.map((l, k) => ({...(old[k] || old[old.length - 1] || {}), texto: l})); return lines; };
@@ -9959,6 +9959,11 @@ const fromText = (old, txt) => { const lines = String(txt).split('\n').map(l => 
 .dks-tip{font-size:12.5px;color:var(--mute);margin:8px 0;line-height:1.55;background:var(--bg2);border-radius:10px;padding:8px 10px}
 .dks-strip{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.dks-strip button{flex:0 0 auto;width:44px;height:55px;border-radius:7px;border:2px solid transparent;background:#222 center/cover no-repeat;color:#fff;font-weight:700;cursor:pointer;position:relative;font-size:12px}
 .dks-strip button.on{border-color:var(--gold2)}.dks-strip button i{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#d4a73a}
+.dks-els{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:6px}
+.dks-els button{position:relative;aspect-ratio:1;border-radius:10px;border:1px solid var(--stroke);background:#2a1d15;cursor:pointer;padding:6px;display:flex;align-items:center;justify-content:center;color:#f1d9a8;font-weight:700;font-size:12px;overflow:hidden}
+.dks-els button:hover{border-color:var(--gold2)}.dks-els button svg,.dks-els button img{width:100%;height:100%;object-fit:contain}
+.dks-els button .x{position:absolute;top:1px;right:3px;font-size:13px;color:#fff;opacity:.6}.dks-els button .x:hover{opacity:1}
+.dks-tabs{display:flex;gap:6px;margin-top:12px}.dks-tabs button{flex:1}
 .dks-ctl details{margin-top:10px}.dks-ctl summary{cursor:pointer;font-size:13px;color:var(--mute)}
 `; document.head.append(s); }
 
@@ -9986,10 +9991,12 @@ function undo() { const h = ST.hist.pop(); if (!h) return UI.toast('Nada para de
 function rawOf(k, i) { const v = curSlide()[k]; if (i === undefined || i === null || i === '') return String(v ?? ''); const it = (v || [])[+i]; return typeof it === 'string' ? it : (it?.texto || ''); }
 function setRaw(k, i, txt) { const s = curSlide(); if (i === undefined || i === null || i === '') { s[k] = txt; return; } const arr = s[k] || (s[k] = []); const it = arr[+i]; if (typeof it === 'object' && it) it.texto = txt; else arr[+i] = txt; }
 function posOf(sel) { const s = curSlide(); s.pos ||= {}; return (s.pos[keyOf(sel)] ||= {dx: 0, dy: 0}); }
-function elOf(sel) { const d = fdoc(); if (!sel) return null; if (sel.t === 'pose') return d.querySelector('img.pose');
+function elOf(sel) { const d = fdoc(); if (!sel) return null; if (sel.t === 'pose') return d.querySelector('img.pose'); if (sel.t === 'el') return d.querySelector(`[data-el="${sel.n}"]`);
   return d.querySelector(`[data-role=texto] [data-k="${sel.k}"]${sel.i !== undefined && sel.i !== null && sel.i !== '' ? `[data-i="${sel.i}"]` : ''}`); }
-function selFromEl(el) { if (!el) return null; if (el.matches('img.pose')) return {t: 'pose'}; const f = el.closest('[data-k]'); return f ? {t: 'txt', k: f.dataset.k, i: f.dataset.i} : null; }
-const sameSel = (a, b) => a && b && a.t === b.t && a.k === b.k && String(a.i ?? '') === String(b.i ?? '');
+function selFromEl(el) { if (!el) return null; const E = el.closest('[data-el]'); if (E) return {t: 'el', n: +E.dataset.el}; if (el.matches('img.pose')) return {t: 'pose'}; const f = el.closest('[data-k]'); return f ? {t: 'txt', k: f.dataset.k, i: f.dataset.i} : null; }
+const sameSel = (a, b) => a && b && a.t === b.t && a.k === b.k && a.n === b.n && String(a.i ?? '') === String(b.i ?? '');
+const pick = t => t.closest('[data-el]') || t.closest('img.pose,[data-k]');
+const elData = n => (curSlide().elementos || [])[n];
 
 function paint() { const d = fdoc(); if (!d?.body) return; ST.ed = null; d.getElementById('r').innerHTML = GENIA.one(ST.spec.slides, ST.i, GBASE); GENIA.fit(d); overlay(); }
 // caixa da seleção: centro, largura, altura e giro, no quadro 1080x1350
@@ -9998,6 +10005,7 @@ function geom(sel) {
   if (sel.t === 'pose') { if (!s.pose) return null; const p = GENIA.pose(s); if (!p) return null; const L = s.pose.livre || {}; const c = L.crop || {};
     let cl = c.l || 0, cr = c.r || 0; if (p.flip) [cl, cr] = [cr, cl]; const ct = c.t || 0, cb = c.b || 0;
     const w = p.w * (1 - cl - cr), h = p.h * (1 - ct - cb); return {cx: p.left + p.w * cl + w / 2, cy: p.top + p.h * ct + h / 2, w, h, r: L.rot || 0, fw: p.w, fh: p.h}; }
+  if (sel.t === 'el') { const e = elData(sel.n); const el = elOf(sel); if (!e || !el) return null; const h = e.tipo === 'texto' ? el.offsetHeight : e.h; return {cx: e.left + e.w / 2, cy: e.top + h / 2, w: e.w, h, r: e.rot || 0}; }
   const el = elOf(sel); if (!el) return null; const b = el.getBoundingClientRect(); const P = (s.pos || {})[keyOf(sel)] || {};
   return {cx: b.left + b.width / 2, cy: b.top + b.height / 2, w: el.offsetWidth, h: el.offsetHeight, r: P.r || 0};
 }
@@ -10006,13 +10014,17 @@ function overlay() {
   if (!ST.sel || ST.ed) return; const g = geom(ST.sel); if (!g) { ST.sel = null; return; }
   const box = d.createElement('div'); box.className = 'dk-sel';
   box.style.cssText = `left:${g.cx - g.w / 2}px;top:${g.cy - g.h / 2}px;width:${g.w}px;height:${g.h}px;transform:rotate(${g.r}deg)`;
-  const sides = ST.sel.t === 'pose' ? ['n', 's', 'e', 'w'] : ['e', 'w'];
+  const eSel = ST.sel.t === 'el' ? elData(ST.sel.n) : null;
+  const sides = ST.sel.t === 'pose' || (eSel && eSel.tipo !== 'texto') ? ['n', 's', 'e', 'w'] : ['e', 'w'];
   box.innerHTML = ['nw', 'ne', 'sw', 'se'].map(c => `<div class="dk-c" data-h="c-${c}" style="left:${c[1] === 'w' ? 0 : 100}%;top:${c[0] === 'n' ? 0 : 100}%;cursor:${c === 'nw' || c === 'se' ? 'nwse' : 'nesw'}-resize"></div>`).join('')
-    + sides.map(c => { const vert = c === 'e' || c === 'w'; const len = Math.round(Math.max(14, Math.min(50, (vert ? g.h : g.w) - 60))); return `<div class="dk-s ${c}" data-h="s-${c}" style="left:${c === 'w' ? 0 : c === 'e' ? 100 : 50}%;top:${c === 'n' ? 0 : c === 's' ? 100 : 50}%;${vert ? `height:${len}px;margin-top:${-len / 2}px` : `width:${len}px;margin-left:${-len / 2}px`};cursor:${vert ? 'ew' : 'ns'}-resize"></div>`; }).join('')
-    + `<div class="dk-rot" data-h="rot" style="left:50%;top:${g.cy + g.h / 2 + 110 > 1350 ? 'calc(0% - 100px)' : 'calc(100% + 40px)'}">⟳</div>`;
+    + sides.map(c => `<div class="dk-s ${c}" data-h="s-${c}" style="left:${c === 'w' ? 0 : c === 'e' ? 100 : 50}%;top:${c === 'n' ? 0 : c === 's' ? 100 : 50}%;cursor:${c === 'n' || c === 's' ? 'ns' : 'ew'}-resize"></div>`).join('')
+    + `<div class="dk-rot" data-h="rot" style="left:50%;top:calc(100% + 40px)">⟳</div>`;
   d.body.append(box);
   const s = curSlide(); const bar = d.createElement('div'); bar.className = 'dk-bar';
-  bar.innerHTML = ST.sel.t === 'pose'
+  bar.innerHTML = eSel ? (eSel.tipo === 'texto'
+      ? `<button data-b="editar">✎ Editar</button><button data-b="amenos">A－</button><button data-b="amais">A＋</button><button data-b="cor">🎨 Cor</button><button data-b="fonte">Aa Fonte</button><button data-b="dup">⧉</button><button data-b="apagar">🗑</button>`
+      : `<button data-b="cor">🎨 Cor</button><button data-b="opmenos">◌ Mais claro</button><button data-b="opmais">● Mais forte</button><button data-b="camada">${eSel.tras ? '⬆ Pra frente' : '⬇ Pra trás'}</button><button data-b="flip">↔</button><button data-b="dup">⧉</button><button data-b="apagar">🗑</button>`)
+    : ST.sel.t === 'pose'
     ? `<button data-b="flip">↔ Espelhar</button><button data-b="sombra" class="${s.pose?.sombra === false ? '' : 'on'}">◐ Sombra</button><button data-b="semcorte">✂ Sem corte</button><button data-b="trocar">Trocar pose</button><button data-b="tirar">🗑</button>`
     : `<button data-b="editar">✎ Editar</button><button data-b="amenos">A－</button><button data-b="amais">A＋</button><button data-b="reto">Endireitar</button><button data-b="voltar">↺ Posição original</button>`;
   d.body.append(bar); const bw = bar.offsetWidth, bh = bar.offsetHeight; const rad = Math.hypot(g.w, g.h) / 2;
@@ -10030,10 +10042,32 @@ function startEdit(el) {
   el.addEventListener('input', () => { setRaw(sel.k, sel.i, el.innerText.replace(/\n$/, '')); mark(); syncFields(); });
   el.addEventListener('keydown', e => { if (e.key === 'Escape') endEdit(); });
 }
-function endEdit() { if (!ST.ed) return; const {el, k, i} = ST.ed; setRaw(k, i, el.innerText.replace(/\n$/, '')); ST.ed = null; ST.sel = {t: 'txt', k, i}; paint(); syncFields(); }
+function startEditEl(n) {
+  const e = elData(n); if (!e || e.tipo !== 'texto') return; snap(); ST.sel = null; overlay();
+  const d = fdoc(); const el = d.querySelector(`[data-et="${n}"]`); if (!el) return;
+  ST.ed = {el, kind: 'el', n}; el.textContent = e.texto || ''; el.contentEditable = 'true'; el.focus();
+  const rg = d.createRange(); rg.selectNodeContents(el); const sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(rg);
+  const bar = d.createElement('div'); bar.className = 'dk-bar'; bar.innerHTML = `<button data-b="dourado">✦ Dourado</button><button data-b="negrito">B Negrito</button><button data-b="pronto" class="on">✓ Pronto</button>`;
+  d.body.append(bar); const r = el.getBoundingClientRect(); const bw = bar.offsetWidth; let top = r.top - bar.offsetHeight - 30; if (top < 10) top = r.bottom + 30;
+  bar.style.left = Math.max(10, Math.min(1080 - bw - 10, r.left)) + 'px'; bar.style.top = top + 'px';
+  el.addEventListener('input', () => { e.texto = el.innerText.replace(/\n$/, ''); mark(); });
+  el.addEventListener('keydown', ev => { if (ev.key === 'Escape') endEdit(); });
+}
+function endEdit() { if (!ST.ed) return; if (ST.ed.kind === 'el') { const {el, n} = ST.ed; const e = elData(n); if (e) e.texto = el.innerText.replace(/\n$/, ''); ST.ed = null; ST.sel = {t: 'el', n}; paint(); return; } const {el, k, i} = ST.ed; setRaw(k, i, el.innerText.replace(/\n$/, '')); ST.ed = null; ST.sel = {t: 'txt', k, i}; paint(); syncFields(); }
 function wrapSel(m) { const d = fdoc(); const sl = d.getSelection(); if (!ST.ed || !sl.rangeCount) return; const txt = sl.toString(); if (!txt) return UI.toast('Selecione a palavra primeiro', 'err'); d.execCommand('insertText', false, m + txt + m); ST.ed.el.dispatchEvent(new Event('input')); }
 function barAction(a) {
   const s = curSlide(), sel = ST.sel; snap();
+  if (sel && sel.t === 'el') { const e = elData(sel.n); if (!e) return;
+    const coresSvg = ['dourado', 'escuro', 'claro', 'marrom', 'branco'], coresBlur = Object.keys(GENIA.BLURS), cycle = (arr, v) => arr[(arr.indexOf(v) + 1) % arr.length];
+    if (a === 'editar') { ST.hist.pop(); return startEditEl(sel.n); }
+    if (a === 'apagar') { s.elementos.splice(sel.n, 1); ST.sel = null; }
+    else if (a === 'dup') { const c2 = clone(e); c2.left += 40; c2.top += 40; s.elementos.push(c2); ST.sel = {t: 'el', n: s.elementos.length - 1}; }
+    else if (a === 'cor') e.cor = e.tipo === 'blur' ? cycle(coresBlur, e.cor || 'dourado') : e.tipo === 'img' ? e.cor : cycle(coresSvg, e.cor || (e.tipo === 'texto' ? 'escuro' : 'dourado'));
+    else if (a === 'opmenos') e.op = Math.max(.1, +((e.op ?? 1) - .15).toFixed(2)); else if (a === 'opmais') e.op = Math.min(1, +((e.op ?? 1) + .15).toFixed(2));
+    else if (a === 'camada') e.tras = !e.tras; else if (a === 'flip') e.flip = !e.flip;
+    else if (a === 'amenos' || a === 'amais') e.fs = Math.round((e.fs || 60) * (a === 'amais' ? 1.08 : 1 / 1.08));
+    else if (a === 'fonte') e.fonte = e.fonte === 'sans' ? 'serif' : 'sans';
+    mark(); paint(); return; }
   if (a === 'flip') { s.pose.espelhar = !s.pose.espelhar; }
   else if (a === 'sombra') { s.pose.sombra = s.pose.sombra === false ? true : false; }
   else if (a === 'semcorte') { if (s.pose.livre) delete s.pose.livre.crop; }
@@ -10054,18 +10088,25 @@ function bindFrame() {
     if (ST.ed) { if (e.target.closest('[contenteditable=true]')) return; endEdit(); return; }
     const h = e.target.closest('[data-h]');
     if (h && ST.sel) { const g = geom(ST.sel); if (ST.sel.t === 'pose') toFree(); snap();
-      drag = {mode: h.dataset.h, p0: P(e), g, sel: ST.sel, a: clone(ST.sel.t === 'pose' ? curSlide().pose : posOf(ST.sel)), w0: ST.sel.t === 'txt' ? elOf(ST.sel).offsetWidth : 0, moved: false}; e.preventDefault(); return; }
-    const sel = selFromEl(e.target.closest('img.pose,[data-k]'));
+      drag = {mode: h.dataset.h, p0: P(e), g, sel: ST.sel, a: clone(ST.sel.t === 'pose' ? curSlide().pose : ST.sel.t === 'el' ? elData(ST.sel.n) : posOf(ST.sel)), w0: ST.sel.t === 'txt' ? elOf(ST.sel).offsetWidth : 0, moved: false}; e.preventDefault(); return; }
+    const sel = selFromEl(pick(e.target));
     if (!sel) { if (ST.sel) { ST.sel = null; overlay(); } return; }
     const was = sameSel(sel, ST.sel); ST.sel = sel; overlay(); if (sel.t === 'pose') toFree(); snap();
-    drag = {mode: 'move', p0: P(e), sel, a: clone(sel.t === 'pose' ? curSlide().pose : posOf(sel)), moved: false, was}; e.preventDefault();
+    drag = {mode: 'move', p0: P(e), sel, a: clone(sel.t === 'pose' ? curSlide().pose : sel.t === 'el' ? elData(sel.n) : posOf(sel)), moved: false, was}; e.preventDefault();
   });
   d.addEventListener('pointermove', e => {
-    if (!drag) { d.querySelectorAll('.dk-hov').forEach(x => x.remove()); if (ST.ed) return; const sel = selFromEl(e.target.closest('img.pose,[data-k]'));
+    if (!drag) { d.querySelectorAll('.dk-hov').forEach(x => x.remove()); if (ST.ed) return; const sel = selFromEl(pick(e.target));
       if (sel && !sameSel(sel, ST.sel)) { const g = geom(sel); if (g) { const hv = d.createElement('div'); hv.className = 'dk-hov'; hv.style.cssText = `left:${g.cx - g.w / 2}px;top:${g.cy - g.h / 2}px;width:${g.w}px;height:${g.h}px;transform:rotate(${g.r}deg)`; d.body.append(hv); } }
       return; }
     const p = P(e), dx = p.x - drag.p0.x, dy = p.y - drag.p0.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; if (!drag.moved) return;
     const s = curSlide(), A = drag.a, g = drag.g, m = drag.mode;
+    if (drag.sel.t === 'el') { const E = elData(drag.sel.n); if (!E) return; const rad = (A.rot || 0) * Math.PI / 180; const lx = dx * Math.cos(rad) + dy * Math.sin(rad), ly = -dx * Math.sin(rad) + dy * Math.cos(rad);
+      if (m === 'move') { E.left = Math.round(A.left + dx); E.top = Math.round(A.top + dy); }
+      else if (m === 'rot') { const a0 = Math.atan2(drag.p0.y - g.cy, drag.p0.x - g.cx), a1 = Math.atan2(p.y - g.cy, p.x - g.cx); let r = (A.rot || 0) + (a1 - a0) * 180 / Math.PI; r = ((r + 540) % 360) - 180; if (Math.abs(r) < 3) r = 0; E.rot = Math.round(r * 10) / 10; }
+      else if (m.startsWith('c-')) { const f = Math.max(.1, Math.hypot(p.x - g.cx, p.y - g.cy) / Math.max(1, Math.hypot(drag.p0.x - g.cx, drag.p0.y - g.cy))); E.w = Math.max(20, Math.round(A.w * f)); if (E.tipo === 'texto') E.fs = Math.max(12, Math.round((A.fs || 60) * f)); else E.h = Math.max(20, Math.round(A.h * f)); E.left = Math.round(g.cx - E.w / 2); if (E.tipo !== 'texto') E.top = Math.round(g.cy - E.h / 2); }
+      else { const sd = m.slice(2); if (sd === 'e') E.w = Math.max(20, Math.round(A.w + lx)); if (sd === 'w') { E.w = Math.max(20, Math.round(A.w - lx)); E.left = Math.round(A.left + A.w - E.w); }
+        if (sd === 's') E.h = Math.max(20, Math.round(A.h + ly)); if (sd === 'n') { E.h = Math.max(20, Math.round(A.h - ly)); E.top = Math.round(A.top + A.h - E.h); } }
+      paint(); return; }
     if (drag.sel.t === 'pose') { const L = s.pose.livre, AL = A.livre;
       if (m === 'move') { L.left = Math.round(AL.left + dx); L.top = Math.round(AL.top + dy); }
       else if (m === 'rot') { const a0 = Math.atan2(drag.p0.y - g.cy, drag.p0.x - g.cx), a1 = Math.atan2(p.y - g.cy, p.x - g.cx); let r = (AL.rot || 0) + (a1 - a0) * 180 / Math.PI; r = ((r + 540) % 360) - 180; if (Math.abs(r) < 3) r = 0; L.rot = Math.round(r * 10) / 10; }
@@ -10087,10 +10128,10 @@ function bindFrame() {
   });
   const up = () => { if (!drag) return; const g = drag; drag = null;
     if (g.moved) { mark(); paint(); return; }
-    ST.hist.pop(); if (g.mode === 'move' && g.was && g.sel.t === 'txt') startEdit(elOf(g.sel)); };
+    ST.hist.pop(); if (g.mode === 'move' && g.was && g.sel.t === 'txt') startEdit(elOf(g.sel)); if (g.mode === 'move' && g.was && g.sel.t === 'el' && elData(g.sel.n)?.tipo === 'texto') startEditEl(g.sel.n); };
   d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
-  d.addEventListener('dblclick', e => { const f = e.target.closest('[data-k]'); if (f && !ST.ed) startEdit(f); });
-  d.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !ST.ed) { e.preventDefault(); undo(); } });
+  d.addEventListener('dblclick', e => { if (ST.ed) return; const t = e.target.closest('[data-et]'); if (t) return startEditEl(+t.dataset.et); const f = e.target.closest('[data-k]'); if (f) startEdit(f); });
+  d.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !ST.ed) { e.preventDefault(); undo(); } if ((e.key === 'Delete' || e.key === 'Backspace') && !ST.ed && ST.sel?.t === 'el') { e.preventDefault(); barAction('apagar'); } });
 }
 function frameHtml() { return `<!doctype html><html><head><meta charset="utf-8"><style>${GENIA.css(GBASE)}html,body{margin:0;background:#000;overflow:hidden;width:1080px;height:1350px;touch-action:none;user-select:none}[contenteditable=true]{user-select:text}${FRAME_CSS}</style><script src="${H2I}"><\/script></head><body><div id="r"></div></body></html>`; }
 function ctlHtml() {
@@ -10100,9 +10141,59 @@ function ctlHtml() {
     <div class="row" style="gap:6px;align-items:center"><b class="grow">Slide ${ST.i + 1} de ${ST.spec.slides.length}</b>${H.btn('⟲ Desfazer', 'dks.undo', {cls: 'sm'})}</div>
     <label>Pose da GenIA</label><select class="dks-pose"><option value="">Sem personagem</option>${Object.keys(GENIA.POSES).sort().map(id => `<option value="${id}" ${id === pz.id ? 'selected' : ''}>${id}${PNOME[id] ? ' · ' + esc(PNOME[id]) : ''}</option>`).join('')}</select>
     <label>Fundo</label><select class="dks-fundo">${FUNDOS.map(([k, n]) => `<option value="${k}" ${k === (s.fundo || 'bege') ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <div class="dks-tabs">${H.btn('✦ Elementos', 'dks.tab', {cls: 'sm ' + (ST.tab !== 'meus' ? 'primary' : ''), args: {t: 'els'}})}${H.btn('📁 Meus elementos', 'dks.tab', {cls: 'sm ' + (ST.tab === 'meus' ? 'primary' : ''), args: {t: 'meus'}})}</div>
+    ${ST.tab === 'meus' ? meusHtml() : elsHtml()}
     <details><summary>Ver todos os textos deste slide</summary>${campos.map(k => `<label>${esc(CAMPO[k])}</label><textarea class="es-fb dks-f" data-k="${k}" style="min-height:${['comando', 'itens', 'antes', 'depois', 'texto'].includes(k) ? 96 : 54}px">${esc(asText(s[k]))}</textarea>`).join('')}</details>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px">${H.btn('↺ Voltar ao layout automático', 'dks.reset', {cls: 'sm'})}${H.btn('⇩ Baixar este slide', 'dks.dl1', {cls: 'sm'})}</div>`;
 }
+const EL_NOMES = {seta_curva: 'Seta curva', seta_reta: 'Seta reta', seta_rabisco: 'Seta rabiscada', seta_baixo: 'Seta para baixo', circulo: 'Círculo à mão', sublinhado: 'Sublinhado', brilho: 'Brilho', brilhos: 'Brilhos', check: 'Certo', xis: 'Errado', coracao: 'Coração', balao: 'Balão', moldura: 'Moldura', pilula: 'Pílula'};
+function elsHtml() {
+  const prev = k => { const L = GENIA.ELS[k]; return `<svg viewBox="${L.vb}" ${L.fill ? 'fill="#e2bb6a"' : 'stroke="#e2bb6a" fill="none"'}>${L.d}</svg>`; };
+  return `<div class="dks-els">
+    <button type="button" data-act="dks.add" data-k="texto" data-v="titulo" title="Título"><span style="font:700 20px Georgia,serif">Aa</span></button>
+    <button type="button" data-act="dks.add" data-k="texto" data-v="texto" title="Texto"><span style="font-size:14px">Texto</span></button>
+    ${Object.keys(GENIA.BLURS).map(c => `<button type="button" data-act="dks.add" data-k="blur" data-v="${c}" title="Blur ${c}"><span style="width:100%;height:100%;border-radius:50%;background:radial-gradient(closest-side, ${GENIA.BLURS[c]}, transparent)"></span></button>`).join('')}
+    ${Object.keys(GENIA.ELS).map(k => `<button type="button" data-act="dks.add" data-k="svg" data-v="${k}" title="${EL_NOMES[k] || k}">${prev(k)}</button>`).join('')}
+  </div><div class="dks-tip" style="margin-top:8px">Clique num elemento para colocar na arte. Depois mova, aumente pelos cantos, estique pelos lados e gire. 🎨 troca a cor.</div>`;
+}
+function meusHtml() {
+  const L = ST.meus || [];
+  return `<div class="dks-els"><button type="button" data-act="dks.up" title="Enviar PNG"><span style="font-size:22px">＋</span></button>
+    ${L.map(e => `<button type="button" data-act="dks.add" data-k="img" data-v="${e.id}" title="${esc(e.nome || '')}"><img src="${esc(e.url)}" alt="" loading="lazy"><span class="x" data-act="dks.delmeu" data-v="${e.id}" title="Tirar da biblioteca">✕</span></button>`).join('')}</div>
+    <div class="dks-tip" style="margin-top:8px">${L.length ? 'Seus PNGs ficam guardados aqui para usar em qualquer carrossel.' : 'Envie seus PNGs (blur, setas, objetos, adesivos). De preferência com fundo transparente.'} Pode mandar vários de uma vez.</div>`;
+}
+async function loadMeus() { try { ST.meus = await Cloud.api(`wl_dark_elementos?owner_id=eq.${Cloud.owner()}&order=created_at.desc&select=*`) || []; } catch (e) { ST.meus = []; } }
+function addEl(o) { snap(); const s = curSlide(); s.elementos ||= []; s.elementos.push(o); ST.sel = {t: 'el', n: s.elementos.length - 1}; mark(); paint(); }
+ACT['dks.tab'] = async (el, e, d) => { ST.tab = d.t; if (d.t === 'meus' && !ST.meus) await loadMeus(); ctlRender(); };
+ACT['dks.add'] = (el, e, d) => {
+  if (e?.target?.closest('.x')) return;
+  if (d.k === 'texto') { const tit = d.v === 'titulo'; return addEl({tipo: 'texto', texto: tit ? 'Seu *título* aqui' : 'Escreva aqui', fonte: tit ? 'serif' : 'sans', fs: tit ? 80 : 42, cor: curSlide().fundo === 'escuro' || curSlide().fundo === 'marrom' ? 'claro' : 'escuro', left: 140, top: 560, w: 800, h: 120}); }
+  if (d.k === 'blur') return addEl({tipo: 'blur', cor: d.v, left: 290, top: 425, w: 500, h: 500, tras: true});
+  if (d.k === 'svg') { const [, , vw, vh] = GENIA.ELS[d.v].vb.split(' ').map(Number); const w = 280, h = Math.round(w * vh / vw); return addEl({tipo: d.v, cor: 'dourado', left: 540 - w / 2, top: 675 - Math.round(h / 2), w, h}); }
+  if (d.k === 'img') { const m = (ST.meus || []).find(x => String(x.id) === String(d.v)); if (!m) return; const w = 360, h = Math.round(w * (m.h || 1) / (m.w || 1)); return addEl({tipo: 'img', src: m.url, left: 540 - w / 2, top: 675 - Math.round(h / 2), w, h}); }
+};
+ACT['dks.up'] = () => {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'image/png,image/webp,image/jpeg,image/svg+xml,image/gif';
+  inp.onchange = async () => {
+    const files = [...inp.files]; if (!files.length) return; const c = Cloud.cfg(); const uid = c.session?.user?.id; if (!uid) return UI.toast('Entre na nuvem para enviar elementos', 'err');
+    let ok = 0;
+    for (const f of files) {
+      try {
+        if (f.size > 15e6) throw new Error(`${f.name} passa de 15 MB`);
+        const dim = await new Promise(r => { const im = new Image(); im.onload = () => r([im.naturalWidth, im.naturalHeight]); im.onerror = () => r([1, 1]); im.src = URL.createObjectURL(f); });
+        const path = `${uid}/${Date.now().toString(36)}-${f.name.normalize('NFD').replace(/[^\w.-]+/g, '-').toLowerCase()}`;
+        let cc = Cloud.cfg(); if (cc.session?.expires_at < Date.now() + 60e3) { await Cloud.refresh(); cc = Cloud.cfg(); }
+        const r = await fetch(`${Cloud.base()}/storage/v1/object/genia-elementos/${path}`, {method: 'POST', headers: {apikey: cc.key, Authorization: `Bearer ${cc.session.access_token}`, 'Content-Type': f.type || 'image/png', 'x-upsert': 'true'}, body: f});
+        if (!r.ok) throw new Error((await r.text()).slice(0, 160));
+        const url = `${Cloud.base()}/storage/v1/object/public/genia-elementos/${path}`;
+        await Cloud.api('wl_dark_elementos', {method: 'POST', body: {owner_id: Cloud.owner(), nome: f.name.replace(/\.\w+$/, ''), url, w: dim[0], h: dim[1]}, prefer: 'return=minimal'}); ok++;
+      } catch (er) { UI.toast(`Não consegui enviar: ${er.message}`, 'err'); }
+    }
+    await loadMeus(); ST.tab = 'meus'; ctlRender(); if (ok) UI.toast(`${ok} elemento(s) guardado(s) em Meus elementos ✓`);
+  };
+  inp.click();
+};
+ACT['dks.delmeu'] = async (el, e, d) => { e?.stopPropagation?.(); if (!await UI.confirm('Tirar este elemento da sua biblioteca?', 'Os carrosséis que já usam ele não mudam.', 'Tirar', true)) return; try { await Cloud.api(`wl_dark_elementos?id=eq.${d.v}`, {method: 'DELETE'}); await loadMeus(); ctlRender(); } catch (er) { UI.toast(er.message, 'err'); } };
 function ctlRender() { const c = $('#dksCtl', ST.m.el); if (!c) return; c.innerHTML = ctlHtml(); ctlBind(); }
 function syncFields() { $$('.dks-f', ST.m?.el).forEach(ta => { if (document.activeElement !== ta) ta.value = asText(curSlide()[ta.dataset.k]); }); }
 function ctlBind() {
@@ -10123,7 +10214,7 @@ function stageW() { const avail = Math.min(window.innerWidth - (window.innerWidt
 ACT['dk.ed'] = async (el, e, d) => {
   const x = DK.get(d.id); if (!x) return; if (!x.fonte?.spec?.slides) return UI.toast('Este post não tem o arquivo de edição. Use "Pedir ajuste".', 'err');
   try { await loadGenia(); } catch (er) { return UI.toast(er.message, 'err'); }
-  Object.assign(ST, {x, i: 0, spec: clone(x.fonte.spec), dirty: new Set(), imgs: DK.imgs(x), sel: null, ed: null, hist: []});
+  Object.assign(ST, {x, i: 0, spec: clone(x.fonte.spec), dirty: new Set(), imgs: DK.imgs(x), sel: null, ed: null, hist: [], tab: 'els', meus: null}); loadMeus();
   const w = stageW(); ST.S = w / 1080;
   const m = ST.m = UI.open({title: '🎨 Estúdio da GenIA', sub: x.titulo || '', size: 'lg',
     body: `<div class="dks"><div class="dks-stage" style="width:${w}px;height:${Math.round(w * 1.25)}px"><iframe id="dksF" style="transform:scale(${ST.S})"></iframe></div><div class="dks-ctl" id="dksCtl"></div></div>`,
