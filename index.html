@@ -10419,6 +10419,9 @@ async function hubUp(body, onTry) {
   }
   throw last;
 }
+// imagem recém-salva: mostra a cópia daqui mesmo enquanto o Google Drive prepara a miniatura (pode levar minutos)
+const LOCAL = window.DK_LOCAL ||= {};
+if (!PC.thumb.__dk) { const th = PC.thumb; PC.thumb = (u, w) => { const id = PC.did(u || ''); return (id && LOCAL[id]) || th(u, w); }; PC.thumb.__dk = 1; }
 // depois de salvar, atualiza o post aberto por baixo e a lista (Revisar, Prontos...)
 function atrasRefresh(id) { const r = DK.get(id); if (r) UI.stack.forEach(s => { if (s !== ST.m && s.el.dataset.dkid === String(id) && s.body) s.body.innerHTML = postCard(r); }); try { App.render(); } catch (e) {} }
 ACT['dks.save'] = async el => {
@@ -10434,7 +10437,7 @@ ACT['dks.save'] = async el => {
       el.textContent = `Gerando ${n + 1} de ${list.length}…`;
       const data = (await tempo(shot(i), 60e3, 'a imagem demorou demais para ser gerada')).split(',')[1];
       const j = await hubUp({id: folder, name: `slide-${String(i + 1).padStart(2, '0')}-v${Date.now().toString(36)}.jpg`, mime: 'image/jpeg', data}, t => { el.textContent = `Enviando ${n + 1} de ${list.length}…${t > 1 ? ` (tentando de novo, ${t}ª vez)` : ''}`; });
-      m.imagens[i] = `https://drive.google.com/file/d/${j.id}/view`; feitos.push(i);
+      m.imagens[i] = `https://drive.google.com/file/d/${j.id}/view`; LOCAL[j.id] = URL.createObjectURL(await (await fetch('data:image/jpeg;base64,' + data)).blob()); feitos.push(i);
     }
     m.capa = m.imagens[0];
     el.textContent = 'Guardando no post…';
