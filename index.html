@@ -9944,10 +9944,10 @@ ACT['dk.fb'] = (el, e, d) => {
     await DK.patch(x.id, {status: 'ajustar', feedback: fb}); m.close(); close(x.id); UI.toast('Enviado ✓ O Claude refaz e devolve para revisão'); App.render(); };
 };
 
-/* ---------- estúdio da GenIA (jeito Canva): clicar, arrastar, puxar os cantos, escrever direto na arte ---------- */
+/* ---------- estúdio da GenIA (jeito Canva): selecionar, mover, cantos, laterais, girar, sombra, escrever na arte ---------- */
 const GBASE = 'genia/';
 const H2I = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
-const loadGenia = () => window.GENIA ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = GBASE + 'render.js?v=3'; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o desenho da GenIA')); document.head.append(s); });
+const loadGenia = () => window.GENIA ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = GBASE + 'render.js?v=7'; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o desenho da GenIA')); document.head.append(s); });
 const clone = o => JSON.parse(JSON.stringify(o));
 const asText = v => Array.isArray(v) ? v.map(z => typeof z === 'string' ? z : (z.texto || '')).join('\n') : String(v ?? '');
 const fromText = (old, txt) => { const lines = String(txt).split('\n').map(l => l.trim()).filter(Boolean); if (Array.isArray(old) && old.length && typeof old[0] === 'object') return lines.map((l, k) => ({...(old[k] || old[old.length - 1] || {}), texto: l})); return lines; };
@@ -9956,169 +9956,186 @@ const fromText = (old, txt) => { const lines = String(txt).split('\n').map(l => 
 .dks-stage{position:relative;overflow:hidden;border-radius:12px;background:#111;box-shadow:0 8px 30px rgba(0,0,0,.35);margin:0 auto;touch-action:none}
 .dks-stage iframe{border:0;width:1080px;height:1350px;transform-origin:0 0;position:absolute;left:0;top:0}
 .dks-ctl label{display:block;font-size:12px;color:var(--mute);margin:10px 0 3px}.dks-ctl select{width:100%}
-.dks-tip{font-size:12.5px;color:var(--mute);margin:8px 0;line-height:1.5;background:var(--bg2);border-radius:10px;padding:8px 10px}
+.dks-tip{font-size:12.5px;color:var(--mute);margin:8px 0;line-height:1.55;background:var(--bg2);border-radius:10px;padding:8px 10px}
 .dks-strip{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.dks-strip button{flex:0 0 auto;width:44px;height:55px;border-radius:7px;border:2px solid transparent;background:#222 center/cover no-repeat;color:#fff;font-weight:700;cursor:pointer;position:relative;font-size:12px}
 .dks-strip button.on{border-color:var(--gold2)}.dks-strip button i{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#d4a73a}
 .dks-ctl details{margin-top:10px}.dks-ctl summary{cursor:pointer;font-size:13px;color:var(--mute)}
 `; document.head.append(s); }
 
-// estilo das marcações dentro da arte (só no estúdio, nunca na imagem final)
 const FRAME_CSS = `
-.dk-sel{position:absolute;z-index:30;border:3px solid #f3c35b;box-sizing:border-box;pointer-events:none;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-.dk-hov{position:absolute;z-index:29;border:2px dashed rgba(243,195,91,.7);box-sizing:border-box;pointer-events:none;border-radius:4px}
-.dk-c{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;border:5px solid #f3c35b;box-shadow:0 2px 8px rgba(0,0,0,.45);pointer-events:auto;box-sizing:border-box}
-.dk-c.nw,.dk-c.se{cursor:nwse-resize}.dk-c.ne,.dk-c.sw{cursor:nesw-resize}
-.dk-bar{position:absolute;z-index:31;display:flex;gap:6px;background:#1c120c;border:2px solid #f3c35b;border-radius:16px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:auto;white-space:nowrap}
-.dk-bar button{font:700 26px DM,sans-serif;color:#f6eee3;background:#3a2519;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
-.dk-bar button:hover{background:#5a3a26}.dk-bar button.gold{background:#f3c35b;color:#2a170e}
-[data-k]{cursor:text}img.pose{cursor:move}
-[contenteditable=true]{outline:4px solid #f3c35b;outline-offset:6px;border-radius:4px;cursor:text;white-space:pre-wrap;font-style:normal}
+.dk-sel{position:absolute;z-index:30;border:3px solid #8b5cf6;box-sizing:border-box;pointer-events:none;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.dk-hov{position:absolute;z-index:29;border:2px solid rgba(139,92,246,.75);box-sizing:border-box;pointer-events:none}
+.dk-c{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#fff;border:3px solid #8b5cf6;box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:auto;box-sizing:border-box}
+.dk-s{position:absolute;background:#fff;border:3px solid #8b5cf6;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:auto;box-sizing:border-box}
+.dk-s.n,.dk-s.s{width:50px;height:20px;margin:-10px 0 0 -25px}.dk-s.e,.dk-s.w{width:20px;height:50px;margin:-25px 0 0 -10px}
+.dk-rot{position:absolute;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:#fff;border:3px solid #8b5cf6;pointer-events:auto;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:700 30px sans-serif;color:#5b3fd6;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.dk-bar{position:absolute;z-index:31;display:flex;gap:4px;background:#fff;border-radius:18px;padding:8px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35);pointer-events:auto;white-space:nowrap}
+.dk-bar button{font:600 25px DM,sans-serif;color:#1c1430;background:transparent;border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
+.dk-bar button:hover{background:#efeafc}.dk-bar button.on{background:#e4dbfd;color:#4b2fc0}
+[data-k]{cursor:move}img.pose{cursor:move}
+[contenteditable=true]{outline:4px solid #8b5cf6;outline-offset:6px;cursor:text;white-space:pre-wrap;font-style:normal}
 `;
-const ST = DK.st = {x: null, i: 0, spec: null, dirty: new Set(), frame: null, S: .45, sel: '', ed: null};
+const ST = DK.st = {x: null, i: 0, spec: null, dirty: new Set(), frame: null, S: .45, sel: null, ed: null, hist: []};
 const PNOME = Object.assign(Object.fromEntries(POSES), {G038: 'Apontando logo Claude', G041: 'Apontando logo Claude (laranja)', G049: 'Oferecendo logo Claude', G027: 'Apontando logo ChatGPT', G040: 'Sentada com logo ChatGPT', G042: 'Oferecendo logo ChatGPT', G037: 'Corpo inteiro com logo ChatGPT', G011: 'Abraço em pé com o Muse', G003: 'Executiva de óculos (ChatGPT)', G023: 'Executiva apontando (ChatGPT)', G024: 'Executiva sentada (ChatGPT)', G026: 'Executiva sentada apontando (ChatGPT)', G032: 'Executiva camisa branca (ChatGPT)', G034: 'Executiva logo na palma (ChatGPT)', G031: 'Abraçando logo Kiwify', G033: 'Abraçando logo Kiwify (inclinada)', G039: 'Logo Kiwify de lado', G043: 'Segurando logo Kiwify', G006: 'Notebook painel (Kiwify)', G002: 'Cena Kiwify com robô', G007: 'Cena funil Kiwify', G046: 'Cena no sofá', G052: 'Cena vendas Kiwify', G053: 'Cena assistente Kiwify'});
 const curSlide = () => ST.spec.slides[ST.i];
 const fdoc = () => ST.frame?.contentDocument;
+const keyOf = sel => sel.i !== undefined && sel.i !== null && sel.i !== '' ? `${sel.k}.${sel.i}` : sel.k;
 function mark() { ST.dirty.add(ST.i); const b = $(`.dks-strip button[data-to="${ST.i}"]`, ST.m?.el); if (b && !b.querySelector('i')) b.insertAdjacentHTML('beforeend', '<i></i>'); }
-function rawOf(k, i) { const s = curSlide(); const v = s[k]; if (i === undefined || i === null || i === '') return String(v ?? ''); const it = (v || [])[+i]; return typeof it === 'string' ? it : (it?.texto || ''); }
+function snap() { ST.hist.push({i: ST.i, s: clone(curSlide())}); if (ST.hist.length > 60) ST.hist.shift(); }
+function undo() { const h = ST.hist.pop(); if (!h) return UI.toast('Nada para desfazer'); ST.spec.slides[h.i] = h.s; ST.i = h.i; ST.sel = null; paint(); ctlRender(); }
+function rawOf(k, i) { const v = curSlide()[k]; if (i === undefined || i === null || i === '') return String(v ?? ''); const it = (v || [])[+i]; return typeof it === 'string' ? it : (it?.texto || ''); }
 function setRaw(k, i, txt) { const s = curSlide(); if (i === undefined || i === null || i === '') { s[k] = txt; return; } const arr = s[k] || (s[k] = []); const it = arr[+i]; if (typeof it === 'object' && it) it.texto = txt; else arr[+i] = txt; }
+function posOf(sel) { const s = curSlide(); s.pos ||= {}; return (s.pos[keyOf(sel)] ||= {dx: 0, dy: 0}); }
+function elOf(sel) { const d = fdoc(); if (!sel) return null; if (sel.t === 'pose') return d.querySelector('img.pose');
+  return d.querySelector(`[data-role=texto] [data-k="${sel.k}"]${sel.i !== undefined && sel.i !== null && sel.i !== '' ? `[data-i="${sel.i}"]` : ''}`); }
+function selFromEl(el) { if (!el) return null; if (el.matches('img.pose')) return {t: 'pose'}; const f = el.closest('[data-k]'); return f ? {t: 'txt', k: f.dataset.k, i: f.dataset.i} : null; }
+const sameSel = (a, b) => a && b && a.t === b.t && a.k === b.k && String(a.i ?? '') === String(b.i ?? '');
 
-function paint() {
-  const d = fdoc(); if (!d?.body) return; ST.ed = null;
-  d.getElementById('r').innerHTML = GENIA.one(ST.spec.slides, ST.i, GBASE); GENIA.fit(d); overlay();
+function paint() { const d = fdoc(); if (!d?.body) return; ST.ed = null; d.getElementById('r').innerHTML = GENIA.one(ST.spec.slides, ST.i, GBASE); GENIA.fit(d); overlay(); }
+// caixa da seleção: centro, largura, altura e giro, no quadro 1080x1350
+function geom(sel) {
+  const s = curSlide();
+  if (sel.t === 'pose') { if (!s.pose) return null; const p = GENIA.pose(s); if (!p) return null; const L = s.pose.livre || {}; const c = L.crop || {};
+    let cl = c.l || 0, cr = c.r || 0; if (p.flip) [cl, cr] = [cr, cl]; const ct = c.t || 0, cb = c.b || 0;
+    const w = p.w * (1 - cl - cr), h = p.h * (1 - ct - cb); return {cx: p.left + p.w * cl + w / 2, cy: p.top + p.h * ct + h / 2, w, h, r: L.rot || 0, fw: p.w, fh: p.h}; }
+  const el = elOf(sel); if (!el) return null; const b = el.getBoundingClientRect(); const P = (s.pos || {})[keyOf(sel)] || {};
+  return {cx: b.left + b.width / 2, cy: b.top + b.height / 2, w: el.offsetWidth, h: el.offsetHeight, r: P.r || 0};
 }
-function elOf(role) { const d = fdoc(); return role === 'pose' ? d.querySelector('img.pose') : d.querySelector('[data-role=texto]'); }
 function overlay() {
   const d = fdoc(); if (!d) return; d.querySelectorAll('.dk-sel,.dk-bar').forEach(x => x.remove());
-  if (!ST.sel || ST.ed) return; const el = elOf(ST.sel); if (!el) { ST.sel = ''; return; }
-  const r = el.getBoundingClientRect(); const box = d.createElement('div'); box.className = 'dk-sel';
-  box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
-  box.innerHTML = ['nw', 'ne', 'sw', 'se'].map(c => `<div class="dk-c ${c}" data-corner="${c}" style="left:${c[1] === 'w' ? 0 : 100}%;top:${c[0] === 'n' ? 0 : 100}%"></div>`).join('');
+  if (!ST.sel || ST.ed) return; const g = geom(ST.sel); if (!g) { ST.sel = null; return; }
+  const box = d.createElement('div'); box.className = 'dk-sel';
+  box.style.cssText = `left:${g.cx - g.w / 2}px;top:${g.cy - g.h / 2}px;width:${g.w}px;height:${g.h}px;transform:rotate(${g.r}deg)`;
+  const sides = ST.sel.t === 'pose' ? ['n', 's', 'e', 'w'] : ['e', 'w'];
+  box.innerHTML = ['nw', 'ne', 'sw', 'se'].map(c => `<div class="dk-c" data-h="c-${c}" style="left:${c[1] === 'w' ? 0 : 100}%;top:${c[0] === 'n' ? 0 : 100}%;cursor:${c === 'nw' || c === 'se' ? 'nwse' : 'nesw'}-resize"></div>`).join('')
+    + sides.map(c => { const vert = c === 'e' || c === 'w'; const len = Math.round(Math.max(14, Math.min(50, (vert ? g.h : g.w) - 60))); return `<div class="dk-s ${c}" data-h="s-${c}" style="left:${c === 'w' ? 0 : c === 'e' ? 100 : 50}%;top:${c === 'n' ? 0 : c === 's' ? 100 : 50}%;${vert ? `height:${len}px;margin-top:${-len / 2}px` : `width:${len}px;margin-left:${-len / 2}px`};cursor:${vert ? 'ew' : 'ns'}-resize"></div>`; }).join('')
+    + `<div class="dk-rot" data-h="rot" style="left:50%;top:${g.cy + g.h / 2 + 110 > 1350 ? 'calc(0% - 100px)' : 'calc(100% + 40px)'}">⟳</div>`;
   d.body.append(box);
-  const bar = d.createElement('div'); bar.className = 'dk-bar';
-  bar.innerHTML = ST.sel === 'pose'
-    ? `<button data-b="menor">－</button><button data-b="maior">＋</button><button data-b="flip">↔ Espelhar</button><button data-b="trocar">Trocar pose</button><button data-b="tirar">Tirar</button>`
-    : `<button data-b="amenos">A－</button><button data-b="amais">A＋</button><button class="gold" data-b="editar">✎ Editar texto</button>`;
-  d.body.append(bar); const bw = bar.offsetWidth;
-  let top = r.top - bar.offsetHeight - 26; if (top < 10) top = Math.min(r.bottom + 26, 1350 - bar.offsetHeight - 10);
-  bar.style.left = Math.max(10, Math.min(1080 - bw - 10, r.left + r.width / 2 - bw / 2)) + 'px'; bar.style.top = top + 'px';
+  const s = curSlide(); const bar = d.createElement('div'); bar.className = 'dk-bar';
+  bar.innerHTML = ST.sel.t === 'pose'
+    ? `<button data-b="flip">↔ Espelhar</button><button data-b="sombra" class="${s.pose?.sombra === false ? '' : 'on'}">◐ Sombra</button><button data-b="semcorte">✂ Sem corte</button><button data-b="trocar">Trocar pose</button><button data-b="tirar">🗑</button>`
+    : `<button data-b="editar">✎ Editar</button><button data-b="amenos">A－</button><button data-b="amais">A＋</button><button data-b="reto">Endireitar</button><button data-b="voltar">↺ Posição original</button>`;
+  d.body.append(bar); const bw = bar.offsetWidth, bh = bar.offsetHeight; const rad = Math.hypot(g.w, g.h) / 2;
+  let top = g.cy - rad - bh - 24; if (top < 10) top = Math.min(g.cy + rad + 80, 1350 - bh - 10);
+  bar.style.left = Math.max(10, Math.min(1080 - bw - 10, g.cx - bw / 2)) + 'px'; bar.style.top = Math.max(10, top) + 'px';
 }
-function toFree(role) {
-  const s = curSlide(), d = fdoc();
-  if (role === 'pose' && s.pose && !s.pose.livre) { const p = GENIA.pose(s); s.pose.livre = {left: p.left, top: p.top, h: p.h}; }
-  if (role === 'texto' && !s.caixa) { const el = d.querySelector('[data-role=texto]'); s.caixa = {left: el.offsetLeft, top: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight}; }
-}
-function live() { // mexe sem redesenhar tudo (fica liso enquanto arrasta)
-  const s = curSlide(), d = fdoc();
-  if (s.pose?.livre) { const im = d.querySelector('img.pose'); const L = s.pose.livre; if (im) { im.style.left = L.left + 'px'; im.style.top = L.top + 'px'; im.style.height = L.h + 'px'; }
-    const g = d.querySelector('.glow,.halo'); const P = GENIA.POSES[s.pose.id]; if (g && P) g.style.left = (L.left + L.h * P.w / P.h / 2 - 450) + 'px'; }
-  if (s.caixa) { const t = d.querySelector('[data-role=texto]'); const c = s.caixa; t.className = 'tx'; Object.assign(t.style, {left: c.left + 'px', top: c.top + 'px', width: c.w + 'px', height: c.h + 'px'}); }
-  overlay();
-}
-function scalePose(f) { const s = curSlide(); if (!s.pose) return; toFree('pose'); const L = s.pose.livre, P = GENIA.POSES[s.pose.id]; const nh = Math.max(200, Math.round(L.h * f)); const w0 = L.h * P.w / P.h, w1 = nh * P.w / P.h; L.left = Math.round(L.left + (w0 - w1) / 2); L.top = Math.round(L.top + L.h - nh); L.h = nh; mark(); paint(); }
+function toFree() { const s = curSlide(); if (s.pose && !s.pose.livre) { const p = GENIA.pose(s); s.pose.livre = {left: p.left, top: p.top, h: p.h}; } }
 function startEdit(el) {
-  const k = el.dataset.k, i = el.dataset.i; ST.sel = ''; overlay();
-  ST.ed = {el, k, i}; el.textContent = rawOf(k, i); el.contentEditable = 'true'; el.focus();
+  const sel = selFromEl(el); if (!sel || sel.t !== 'txt') return; snap(); ST.sel = null; overlay();
+  el = elOf(sel); ST.ed = {el, k: sel.k, i: sel.i}; el.textContent = rawOf(sel.k, sel.i); el.contentEditable = 'true'; el.focus();
   const d = fdoc(); const rg = d.createRange(); rg.selectNodeContents(el); rg.collapse(false); const sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(rg);
-  const bar = d.createElement('div'); bar.className = 'dk-bar'; bar.innerHTML = `<button data-b="dourado">✦ Dourado</button><button data-b="negrito">B Negrito</button><button class="gold" data-b="pronto">✓ Pronto</button>`;
+  const bar = d.createElement('div'); bar.className = 'dk-bar'; bar.innerHTML = `<button data-b="dourado">✦ Dourado</button><button data-b="negrito">B Negrito</button><button data-b="pronto" class="on">✓ Pronto</button>`;
   d.body.append(bar); const r = el.getBoundingClientRect(); const bw = bar.offsetWidth; let top = r.top - bar.offsetHeight - 30; if (top < 10) top = r.bottom + 30;
   bar.style.left = Math.max(10, Math.min(1080 - bw - 10, r.left)) + 'px'; bar.style.top = top + 'px';
-  el.addEventListener('input', () => { setRaw(k, i, el.innerText.replace(/\n$/, '')); mark(); syncFields(); });
+  el.addEventListener('input', () => { setRaw(sel.k, sel.i, el.innerText.replace(/\n$/, '')); mark(); syncFields(); });
   el.addEventListener('keydown', e => { if (e.key === 'Escape') endEdit(); });
 }
-function endEdit() { if (!ST.ed) return; const {el, k, i} = ST.ed; setRaw(k, i, el.innerText.replace(/\n$/, '')); ST.ed = null; ST.sel = 'texto'; paint(); syncFields(); }
-function wrapSel(mark2) {
-  const d = fdoc(); const sl = d.getSelection(); if (!ST.ed || !sl.rangeCount) return; const txt = sl.toString(); if (!txt) return UI.toast('Selecione a palavra primeiro', 'err');
-  d.execCommand('insertText', false, mark2 + txt + mark2); ST.ed.el.dispatchEvent(new Event('input'));
+function endEdit() { if (!ST.ed) return; const {el, k, i} = ST.ed; setRaw(k, i, el.innerText.replace(/\n$/, '')); ST.ed = null; ST.sel = {t: 'txt', k, i}; paint(); syncFields(); }
+function wrapSel(m) { const d = fdoc(); const sl = d.getSelection(); if (!ST.ed || !sl.rangeCount) return; const txt = sl.toString(); if (!txt) return UI.toast('Selecione a palavra primeiro', 'err'); d.execCommand('insertText', false, m + txt + m); ST.ed.el.dispatchEvent(new Event('input')); }
+function barAction(a) {
+  const s = curSlide(), sel = ST.sel; snap();
+  if (a === 'flip') { s.pose.espelhar = !s.pose.espelhar; }
+  else if (a === 'sombra') { s.pose.sombra = s.pose.sombra === false ? true : false; }
+  else if (a === 'semcorte') { if (s.pose.livre) delete s.pose.livre.crop; }
+  else if (a === 'tirar') { delete s.pose; ST.sel = null; ctlRender(); }
+  else if (a === 'trocar') { ST.hist.pop(); const x = $('.dks-pose', ST.m.el); x?.scrollIntoView({block: 'center'}); x?.focus(); return; }
+  else if (a === 'editar') { ST.hist.pop(); return startEdit(elOf(sel)); }
+  else if (a === 'amenos' || a === 'amais') { const P = posOf(sel); P.fs = +((P.fs || 1) * (a === 'amais' ? 1.08 : 1 / 1.08)).toFixed(3); }
+  else if (a === 'reto') { posOf(sel).r = 0; }
+  else if (a === 'voltar') { if (s.pos) delete s.pos[keyOf(sel)]; }
+  mark(); paint();
 }
 function bindFrame() {
   const d = fdoc(); let drag = null;
+  const P = e => ({x: e.clientX, y: e.clientY});
   d.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-b]');
-    if (b) { e.preventDefault(); const a = b.dataset.b; const s = curSlide();
-      if (a === 'dourado') return wrapSel('*'); if (a === 'negrito') return wrapSel('**'); if (a === 'pronto') return endEdit();
-      if (a === 'menor') return scalePose(0.9); if (a === 'maior') return scalePose(1.1);
-      if (a === 'flip') { s.pose.espelhar = !s.pose.espelhar; mark(); paint(); return; }
-      if (a === 'tirar') { delete s.pose; ST.sel = ''; mark(); paint(); ctlRender(); return; }
-      if (a === 'trocar') { const sel = $('.dks-pose', ST.m.el); sel?.scrollIntoView({block: 'center'}); sel?.focus(); return; }
-      if (a === 'amenos' || a === 'amais') { s.escala = Math.max(.5, Math.min(1.8, +((s.escala || 1) + (a === 'amais' ? .08 : -.08)).toFixed(2))); mark(); paint(); return; }
-      if (a === 'editar') { const el = d.querySelector('[data-role=texto] [data-k]'); if (el) startEdit(el); return; }
-      return; }
+    if (b) { e.preventDefault(); const a = b.dataset.b; if (a === 'dourado') return wrapSel('*'); if (a === 'negrito') return wrapSel('**'); if (a === 'pronto') return endEdit(); return barAction(a); }
     if (ST.ed) { if (e.target.closest('[contenteditable=true]')) return; endEdit(); return; }
-    const c = e.target.closest('[data-corner]');
-    if (c) { const role = ST.sel; toFree(role); const s = curSlide(); drag = {role, corner: c.dataset.corner, x: e.clientX, y: e.clientY, a: clone(role === 'pose' ? s.pose.livre : s.caixa), moved: false}; e.preventDefault(); return; }
-    const role = e.target.closest('img.pose') ? 'pose' : e.target.closest('[data-role=texto]') ? 'texto' : '';
-    if (!role) { ST.sel = ''; overlay(); return; }
-    const wasSel = ST.sel === role; ST.sel = role; overlay();
-    toFree(role); const s = curSlide();
-    drag = {role, x: e.clientX, y: e.clientY, a: clone(role === 'pose' ? s.pose.livre : s.caixa), moved: false, field: wasSel ? e.target.closest('[data-k]') : null}; e.preventDefault();
+    const h = e.target.closest('[data-h]');
+    if (h && ST.sel) { const g = geom(ST.sel); if (ST.sel.t === 'pose') toFree(); snap();
+      drag = {mode: h.dataset.h, p0: P(e), g, sel: ST.sel, a: clone(ST.sel.t === 'pose' ? curSlide().pose : posOf(ST.sel)), w0: ST.sel.t === 'txt' ? elOf(ST.sel).offsetWidth : 0, moved: false}; e.preventDefault(); return; }
+    const sel = selFromEl(e.target.closest('img.pose,[data-k]'));
+    if (!sel) { if (ST.sel) { ST.sel = null; overlay(); } return; }
+    const was = sameSel(sel, ST.sel); ST.sel = sel; overlay(); if (sel.t === 'pose') toFree(); snap();
+    drag = {mode: 'move', p0: P(e), sel, a: clone(sel.t === 'pose' ? curSlide().pose : posOf(sel)), moved: false, was}; e.preventDefault();
   });
   d.addEventListener('pointermove', e => {
-    if (!drag) { // realce ao passar o mouse
-      d.querySelectorAll('.dk-hov').forEach(x => x.remove()); if (ST.ed) return;
-      const role = e.target.closest('img.pose') ? 'pose' : e.target.closest('[data-role=texto]') ? 'texto' : '';
-      if (role && role !== ST.sel) { const r = elOf(role).getBoundingClientRect(); const h = d.createElement('div'); h.className = 'dk-hov'; h.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; d.body.append(h); }
+    if (!drag) { d.querySelectorAll('.dk-hov').forEach(x => x.remove()); if (ST.ed) return; const sel = selFromEl(e.target.closest('img.pose,[data-k]'));
+      if (sel && !sameSel(sel, ST.sel)) { const g = geom(sel); if (g) { const hv = d.createElement('div'); hv.className = 'dk-hov'; hv.style.cssText = `left:${g.cx - g.w / 2}px;top:${g.cy - g.h / 2}px;width:${g.w}px;height:${g.h}px;transform:rotate(${g.r}deg)`; d.body.append(hv); } }
       return; }
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; if (!drag.moved) return;
-    const s = curSlide(), a = drag.a;
-    if (drag.role === 'pose') { const L = s.pose.livre;
-      if (!drag.corner) { L.left = Math.round(a.left + dx); L.top = Math.round(a.top + dy); }
-      else { const P = GENIA.POSES[s.pose.id], ar = P.w / P.h, c = drag.corner; const w0 = a.h * ar;
-        const dw = (c[1] === 'e' ? dx : -dx), dh = (c[0] === 's' ? dy : -dy); const nh = Math.max(200, Math.round(a.h + Math.max(dh, dw / ar))); const nw = nh * ar;
-        L.h = nh; L.left = Math.round(c[1] === 'w' ? a.left + w0 - nw : a.left); L.top = Math.round(c[0] === 'n' ? a.top + a.h - nh : a.top); } }
-    else { const C = s.caixa;
-      if (!drag.corner) { C.left = Math.round(a.left + dx); C.top = Math.round(a.top + dy); }
-      else { const c = drag.corner; if (c[1] === 'e') C.w = Math.max(220, Math.round(a.w + dx)); else { C.w = Math.max(220, Math.round(a.w - dx)); C.left = a.left + a.w - C.w; }
-        if (c[0] === 's') C.h = Math.max(140, Math.round(a.h + dy)); else { C.h = Math.max(140, Math.round(a.h - dy)); C.top = a.top + a.h - C.h; } } }
-    live();
+    const p = P(e), dx = p.x - drag.p0.x, dy = p.y - drag.p0.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; if (!drag.moved) return;
+    const s = curSlide(), A = drag.a, g = drag.g, m = drag.mode;
+    if (drag.sel.t === 'pose') { const L = s.pose.livre, AL = A.livre;
+      if (m === 'move') { L.left = Math.round(AL.left + dx); L.top = Math.round(AL.top + dy); }
+      else if (m === 'rot') { const a0 = Math.atan2(drag.p0.y - g.cy, drag.p0.x - g.cx), a1 = Math.atan2(p.y - g.cy, p.x - g.cx); let r = (AL.rot || 0) + (a1 - a0) * 180 / Math.PI; r = ((r + 540) % 360) - 180; if (Math.abs(r) < 3) r = 0; L.rot = Math.round(r * 10) / 10; }
+      else if (m.startsWith('c-')) { const f = Math.max(.15, Math.hypot(p.x - g.cx, p.y - g.cy) / Math.max(1, Math.hypot(drag.p0.x - g.cx, drag.p0.y - g.cy)));
+        const nh = Math.max(150, Math.round(AL.h * f)); const ar = GENIA.POSES[s.pose.id].w / GENIA.POSES[s.pose.id].h;
+        const k = nh / AL.h; const vx = g.cx - AL.left, vy = g.cy - AL.top; L.h = nh; L.left = Math.round(g.cx - vx * k); L.top = Math.round(g.cy - vy * k); void ar; }
+      else if (m.startsWith('s-')) { const side = m.slice(2), rad = (L.rot || 0) * Math.PI / 180; const lx = dx * Math.cos(rad) + dy * Math.sin(rad), ly = -dx * Math.sin(rad) + dy * Math.cos(rad);
+        const c = L.crop = {...(AL.crop || {})}; const fl = s.pose.espelhar; const cl = v => Math.max(0, Math.min(.85, v));
+        if (side === 'n') c.t = cl((c.t || 0) + ly / g.fh); if (side === 's') c.b = cl((c.b || 0) - ly / g.fh);
+        if (side === 'w') { const kk = fl ? 'r' : 'l'; c[kk] = cl((c[kk] || 0) + lx / g.fw); } if (side === 'e') { const kk = fl ? 'l' : 'r'; c[kk] = cl((c[kk] || 0) - lx / g.fw); }
+        if ((c.t || 0) + (c.b || 0) > .9 || (c.l || 0) + (c.r || 0) > .9) L.crop = AL.crop || {}; } }
+    else { const Pz = posOf(drag.sel);
+      if (m === 'move') { Pz.dx = Math.round((A.dx || 0) + dx); Pz.dy = Math.round((A.dy || 0) + dy); }
+      else if (m === 'rot') { const a0 = Math.atan2(drag.p0.y - g.cy, drag.p0.x - g.cx), a1 = Math.atan2(p.y - g.cy, p.x - g.cx); let r = (A.r || 0) + (a1 - a0) * 180 / Math.PI; r = ((r + 540) % 360) - 180; if (Math.abs(r) < 3) r = 0; Pz.r = Math.round(r * 10) / 10; }
+      else if (m.startsWith('c-')) { const f = Math.max(.25, Math.hypot(p.x - g.cx, p.y - g.cy) / Math.max(1, Math.hypot(drag.p0.x - g.cx, drag.p0.y - g.cy))); Pz.fs = +((A.fs || 1) * f).toFixed(3); Pz.w = Math.round((A.w || drag.w0) * f); }
+      else if (m.startsWith('s-')) { const rad = (A.r || 0) * Math.PI / 180; const lx = dx * Math.cos(rad) + dy * Math.sin(rad); const w0 = A.w || drag.w0;
+        if (m === 's-e') Pz.w = Math.max(120, Math.round(w0 + lx)); else { Pz.w = Math.max(120, Math.round(w0 - lx)); Pz.dx = Math.round((A.dx || 0) + (w0 - Pz.w)); } } }
+    paint();
   });
   const up = () => { if (!drag) return; const g = drag; drag = null;
     if (g.moved) { mark(); paint(); return; }
-    if (g.field) startEdit(fdoc().querySelector(`[data-k="${g.field.dataset.k}"]${g.field.dataset.i !== undefined ? `[data-i="${g.field.dataset.i}"]` : ''}`)); };
+    ST.hist.pop(); if (g.mode === 'move' && g.was && g.sel.t === 'txt') startEdit(elOf(g.sel)); };
   d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
   d.addEventListener('dblclick', e => { const f = e.target.closest('[data-k]'); if (f && !ST.ed) startEdit(f); });
+  d.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !ST.ed) { e.preventDefault(); undo(); } });
 }
 function frameHtml() { return `<!doctype html><html><head><meta charset="utf-8"><style>${GENIA.css(GBASE)}html,body{margin:0;background:#000;overflow:hidden;width:1080px;height:1350px;touch-action:none;user-select:none}[contenteditable=true]{user-select:text}${FRAME_CSS}</style><script src="${H2I}"><\/script></head><body><div id="r"></div></body></html>`; }
 function ctlHtml() {
   const s = curSlide(); const pz = s.pose || {}; const campos = Object.keys(CAMPO).filter(k => s[k] !== undefined);
   return `<div class="dks-strip">${ST.spec.slides.map((_, k) => `<button type="button" class="${k === ST.i ? 'on' : ''}" data-act="dks.go" data-to="${k}" style="background-image:url('${esc(PC.thumb(ST.imgs[k] || '', 200))}')">${ST.dirty.has(k) ? '<i></i>' : ''}</button>`).join('')}</div>
-    <div class="dks-tip">✋ <b>Clique na GenIA ou no texto</b> e arraste para mover.<br>⚪ <b>Puxe as bolinhas dos cantos</b> para aumentar ou diminuir.<br>✎ <b>Clique de novo no texto</b> (ou dois cliques) para escrever direto na arte. Selecione uma palavra e toque em <b>✦ Dourado</b>.</div>
-    <b>Slide ${ST.i + 1} de ${ST.spec.slides.length}</b>
+    <div class="dks-tip"><b>Igual ao Canva:</b><br>👆 Clique na GenIA ou em qualquer frase para selecionar e arraste para mover.<br>⚪ <b>Bolinhas dos cantos:</b> aumentam e diminuem.<br>▬ <b>Tracinhos do meio:</b> na GenIA cortam a imagem; no texto abrem ou fecham a largura.<br>⟳ <b>Bolinha de baixo:</b> gira.<br>✎ Clique de novo na frase (ou dois cliques) para escrever. Ctrl+Z desfaz.</div>
+    <div class="row" style="gap:6px;align-items:center"><b class="grow">Slide ${ST.i + 1} de ${ST.spec.slides.length}</b>${H.btn('⟲ Desfazer', 'dks.undo', {cls: 'sm'})}</div>
     <label>Pose da GenIA</label><select class="dks-pose"><option value="">Sem personagem</option>${Object.keys(GENIA.POSES).sort().map(id => `<option value="${id}" ${id === pz.id ? 'selected' : ''}>${id}${PNOME[id] ? ' · ' + esc(PNOME[id]) : ''}</option>`).join('')}</select>
     <label>Fundo</label><select class="dks-fundo">${FUNDOS.map(([k, n]) => `<option value="${k}" ${k === (s.fundo || 'bege') ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <details><summary>Ver todos os textos deste slide</summary>${campos.map(k => `<label>${esc(CAMPO[k])}</label><textarea class="es-fb dks-f" data-k="${k}" style="min-height:${['comando', 'itens', 'antes', 'depois', 'texto'].includes(k) ? 96 : 54}px">${esc(asText(s[k]))}</textarea>`).join('')}</details>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px">${H.btn('↺ Layout automático', 'dks.reset', {cls: 'sm'})}${H.btn('⇩ Baixar este slide', 'dks.dl1', {cls: 'sm'})}</div>`;
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px">${H.btn('↺ Voltar ao layout automático', 'dks.reset', {cls: 'sm'})}${H.btn('⇩ Baixar este slide', 'dks.dl1', {cls: 'sm'})}</div>`;
 }
 function ctlRender() { const c = $('#dksCtl', ST.m.el); if (!c) return; c.innerHTML = ctlHtml(); ctlBind(); }
 function syncFields() { $$('.dks-f', ST.m?.el).forEach(ta => { if (document.activeElement !== ta) ta.value = asText(curSlide()[ta.dataset.k]); }); }
 function ctlBind() {
   const el = ST.m.el; let t = null;
-  $$('.dks-f', el).forEach(ta => ta.addEventListener('input', () => { const s = curSlide(); const k = ta.dataset.k; s[k] = Array.isArray(s[k]) ? fromText(s[k], ta.value) : ta.value; mark(); clearTimeout(t); t = setTimeout(paint, 250); }));
-  $('.dks-pose', el).addEventListener('change', e => { const s = curSlide(); const v = e.target.value; if (!v) delete s.pose; else if (s.pose) s.pose.id = v; else s.pose = {id: v, lado: 'dir', altura: 86}; ST.sel = v ? 'pose' : ''; mark(); paint(); });
-  $('.dks-fundo', el).addEventListener('change', e => { curSlide().fundo = e.target.value; mark(); paint(); });
+  $$('.dks-f', el).forEach(ta => { ta.addEventListener('focus', snap); ta.addEventListener('input', () => { const s = curSlide(); const k = ta.dataset.k; s[k] = Array.isArray(s[k]) ? fromText(s[k], ta.value) : ta.value; mark(); clearTimeout(t); t = setTimeout(paint, 250); }); });
+  $('.dks-pose', el).addEventListener('change', e => { snap(); const s = curSlide(); const v = e.target.value; if (!v) delete s.pose; else if (s.pose) s.pose.id = v; else s.pose = {id: v, lado: 'dir', altura: 86}; ST.sel = v ? {t: 'pose'} : null; mark(); paint(); });
+  $('.dks-fundo', el).addEventListener('change', e => { snap(); curSlide().fundo = e.target.value; mark(); paint(); });
 }
 async function shot(i) {
-  const keep = ST.i, keepSel = ST.sel; ST.i = i; ST.sel = ''; paint(); const d = fdoc(), w = ST.frame.contentWindow;
+  const keep = ST.i, keepSel = ST.sel; ST.i = i; ST.sel = null; paint(); const d = fdoc(), w = ST.frame.contentWindow;
   await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
   await d.fonts.ready; GENIA.fit(d); d.querySelectorAll('.dk-sel,.dk-bar,.dk-hov').forEach(x => x.remove());
   if (!w.htmlToImage) throw new Error('A ferramenta de imagem não carregou. Confira a internet e tente de novo.');
   const url = await w.htmlToImage.toJpeg(d.getElementById(`s${i + 1}`), {quality: .92, width: 1080, height: 1350, pixelRatio: 1});
   ST.i = keep; ST.sel = keepSel; paint(); return url;
 }
-function stageW() { const avail = Math.min(window.innerWidth - (window.innerWidth < 900 ? 50 : 420), window.innerHeight * 0.72 / 1.25); return Math.max(300, Math.min(620, Math.round(avail))); }
+function stageW() { const avail = Math.min(window.innerWidth - (window.innerWidth < 900 ? 50 : 440), window.innerHeight * 0.74 / 1.25); return Math.max(300, Math.min(640, Math.round(avail))); }
 ACT['dk.ed'] = async (el, e, d) => {
   const x = DK.get(d.id); if (!x) return; if (!x.fonte?.spec?.slides) return UI.toast('Este post não tem o arquivo de edição. Use "Pedir ajuste".', 'err');
   try { await loadGenia(); } catch (er) { return UI.toast(er.message, 'err'); }
-  Object.assign(ST, {x, i: 0, spec: clone(x.fonte.spec), dirty: new Set(), imgs: DK.imgs(x), sel: '', ed: null});
+  Object.assign(ST, {x, i: 0, spec: clone(x.fonte.spec), dirty: new Set(), imgs: DK.imgs(x), sel: null, ed: null, hist: []});
   const w = stageW(); ST.S = w / 1080;
   const m = ST.m = UI.open({title: '🎨 Estúdio da GenIA', sub: x.titulo || '', size: 'lg',
     body: `<div class="dks"><div class="dks-stage" style="width:${w}px;height:${Math.round(w * 1.25)}px"><iframe id="dksF" style="transform:scale(${ST.S})"></iframe></div><div class="dks-ctl" id="dksCtl"></div></div>`,
     foot: `<button class="btn" data-close>Fechar</button>${H.btn('Salvar e atualizar as imagens', 'dks.save', {cls: 'primary'})}`});
-  m.el.dataset.dkid = x.id; const card = m.el.querySelector('section'); if (card) card.style.width = `min(${w + 500}px, 100%)`;
+  m.el.dataset.dkid = x.id; const card = m.el.querySelector('section'); if (card) card.style.width = `min(${w + 520}px, 100%)`;
   ST.frame = $('#dksF', m.el); ST.frame.srcdoc = frameHtml();
   ST.frame.onload = () => { paint(); bindFrame(); ctlRender(); };
+  m.el.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.target.matches('textarea,input')) { ev.preventDefault(); undo(); } });
 };
-ACT['dks.go'] = (el, e, d) => { if (ST.ed) endEdit(); ST.i = +d.to; ST.sel = ''; paint(); ctlRender(); };
-ACT['dks.reset'] = () => { const s = curSlide(); if (s.pose) delete s.pose.livre; delete s.caixa; delete s.escala; mark(); paint(); };
+ACT['dks.go'] = (el, e, d) => { if (ST.ed) endEdit(); ST.i = +d.to; ST.sel = null; paint(); ctlRender(); };
+ACT['dks.undo'] = () => undo();
+ACT['dks.reset'] = () => { snap(); const s = curSlide(); if (s.pose) delete s.pose.livre; delete s.caixa; delete s.escala; delete s.pos; mark(); paint(); };
 ACT['dks.dl1'] = async () => { if (ST.ed) endEdit(); try { const u = await shot(ST.i); const a = document.createElement('a'); a.href = u; a.download = `slide-${String(ST.i + 1).padStart(2, '0')}.jpg`; document.body.append(a); a.click(); a.remove(); } catch (er) { UI.toast(er.message, 'err'); } };
 ACT['dks.save'] = async el => {
   if (ST.ed) endEdit();
