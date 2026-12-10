@@ -9947,12 +9947,13 @@ ACT['dk.fb'] = (el, e, d) => {
 /* ---------- estúdio da GenIA (jeito Canva): selecionar, mover, cantos, laterais, girar, sombra, escrever na arte ---------- */
 const GBASE = 'genia/';
 const H2I = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
-const loadGenia = () => window.GENIA?.ELS ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = GBASE + 'render.js?v=8'; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o desenho da GenIA')); document.head.append(s); });
+const loadGenia = () => window.GENIA?.ELS ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = GBASE + 'render.js?v=9'; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o desenho da GenIA')); document.head.append(s); });
 const clone = o => JSON.parse(JSON.stringify(o));
 const asText = v => Array.isArray(v) ? v.map(z => typeof z === 'string' ? z : (z.texto || '')).join('\n') : String(v ?? '');
 const fromText = (old, txt) => { const lines = String(txt).split('\n').map(l => l.trim()).filter(Boolean); if (Array.isArray(old) && old.length && typeof old[0] === 'object') return lines.map((l, k) => ({...(old[k] || old[old.length - 1] || {}), texto: l})); return lines; };
 { const s = document.createElement('style'); s.textContent = `
-.dks{display:grid;grid-template-columns:auto minmax(240px,1fr);gap:18px;align-items:start}@media(max-width:900px){.dks{grid-template-columns:1fr}}
+.dks{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:22px;align-items:start}@media(max-width:900px){.dks{grid-template-columns:1fr}}.dks-ctl{max-height:calc(100vh - 170px);overflow-y:auto;padding-right:4px}@media(max-width:900px){.dks-ctl{max-height:none}}
+.dks-lay{margin-top:6px;border:1px solid var(--stroke);border-radius:10px;overflow:hidden}.dks-lay div{display:flex;align-items:center;gap:8px;padding:6px 8px;border-top:1px solid var(--stroke);cursor:pointer;font-size:13px}.dks-lay div:first-child{border-top:0}.dks-lay div:hover{background:var(--bg2)}.dks-lay div.on{background:rgba(212,167,58,.18);outline:1px solid var(--gold2)}.dks-lay .ic{width:30px;height:30px;flex:0 0 30px;border-radius:6px;background:#2a1d15;display:flex;align-items:center;justify-content:center;overflow:hidden}.dks-lay .ic svg,.dks-lay .ic img{width:100%;height:100%;object-fit:contain}.dks-lay .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dks-lay button{border:1px solid var(--stroke);background:transparent;color:inherit;border-radius:6px;width:28px;height:26px;cursor:pointer}.dks-lay button:disabled{opacity:.3}
 .dks-stage{position:relative;overflow:hidden;border-radius:12px;background:#111;box-shadow:0 8px 30px rgba(0,0,0,.35);margin:0 auto;touch-action:none}
 .dks-stage iframe{border:0;width:1080px;height:1350px;transform-origin:0 0;position:absolute;left:0;top:0}
 .dks-ctl label{display:block;font-size:12px;color:var(--mute);margin:10px 0 3px}.dks-ctl select{width:100%}
@@ -9995,7 +9996,8 @@ function elOf(sel) { const d = fdoc(); if (!sel) return null; if (sel.t === 'pos
   return d.querySelector(`[data-role=texto] [data-k="${sel.k}"]${sel.i !== undefined && sel.i !== null && sel.i !== '' ? `[data-i="${sel.i}"]` : ''}`); }
 function selFromEl(el) { if (!el) return null; const E = el.closest('[data-el]'); if (E) return {t: 'el', n: +E.dataset.el}; if (el.matches('img.pose')) return {t: 'pose'}; const f = el.closest('[data-k]'); return f ? {t: 'txt', k: f.dataset.k, i: f.dataset.i} : null; }
 const sameSel = (a, b) => a && b && a.t === b.t && a.k === b.k && a.n === b.n && String(a.i ?? '') === String(b.i ?? '');
-const pick = t => t.closest('[data-el]') || t.closest('img.pose,[data-k]');
+const pick = t => t && t.closest ? (t.closest('[data-el]') || t.closest('img.pose,[data-k]')) : null;
+const pickAt = e => pick(e.target) || (fdoc()?.elementsFromPoint(e.clientX, e.clientY) || []).map(pick).find(Boolean) || null;
 const elData = n => (curSlide().elementos || [])[n];
 
 function paint() { const d = fdoc(); if (!d?.body) return; ST.ed = null; d.getElementById('r').innerHTML = GENIA.one(ST.spec.slides, ST.i, GBASE); GENIA.fit(d); overlay(); }
@@ -10010,7 +10012,7 @@ function geom(sel) {
   return {cx: b.left + b.width / 2, cy: b.top + b.height / 2, w: el.offsetWidth, h: el.offsetHeight, r: P.r || 0};
 }
 function overlay() {
-  const d = fdoc(); if (!d) return; d.querySelectorAll('.dk-sel,.dk-bar').forEach(x => x.remove());
+  layersRender(); const d = fdoc(); if (!d) return; d.querySelectorAll('.dk-sel,.dk-bar').forEach(x => x.remove());
   if (!ST.sel || ST.ed) return; const g = geom(ST.sel); if (!g) { ST.sel = null; return; }
   const box = d.createElement('div'); box.className = 'dk-sel';
   box.style.cssText = `left:${g.cx - g.w / 2}px;top:${g.cy - g.h / 2}px;width:${g.w}px;height:${g.h}px;transform:rotate(${g.r}deg)`;
@@ -10022,15 +10024,54 @@ function overlay() {
   d.body.append(box);
   const s = curSlide(); const bar = d.createElement('div'); bar.className = 'dk-bar';
   bar.innerHTML = eSel ? (eSel.tipo === 'texto'
-      ? `<button data-b="editar">✎ Editar</button><button data-b="amenos">A－</button><button data-b="amais">A＋</button><button data-b="cor">🎨 Cor</button><button data-b="fonte">Aa Fonte</button><button data-b="dup">⧉</button><button data-b="apagar">🗑</button>`
-      : `<button data-b="cor">🎨 Cor</button><button data-b="opmenos">◌ Mais claro</button><button data-b="opmais">● Mais forte</button><button data-b="camada">${eSel.tras ? '⬆ Pra frente' : '⬇ Pra trás'}</button><button data-b="flip">↔</button><button data-b="dup">⧉</button><button data-b="apagar">🗑</button>`)
+      ? `<button data-b="editar">✎ Editar</button><button data-b="amenos">A－</button><button data-b="amais">A＋</button><button data-b="cor">🎨 Cor</button><button data-b="fonte">Aa Fonte</button><button data-b="frente">⬆</button><button data-b="tras">⬇</button><button data-b="dup">⧉</button><button data-b="apagar">🗑</button>`
+      : `<button data-b="cor">🎨 Cor</button><button data-b="opmenos">◌ Mais claro</button><button data-b="opmais">● Mais forte</button><button data-b="frente">⬆ Frente</button><button data-b="tras">⬇ Trás</button><button data-b="flip">↔</button><button data-b="dup">⧉</button><button data-b="apagar">🗑</button>`)
     : ST.sel.t === 'pose'
-    ? `<button data-b="flip">↔ Espelhar</button><button data-b="sombra" class="${s.pose?.sombra === false ? '' : 'on'}">◐ Sombra</button><button data-b="semcorte">✂ Sem corte</button><button data-b="trocar">Trocar pose</button><button data-b="tirar">🗑</button>`
-    : `<button data-b="editar">✎ Editar</button><button data-b="amenos">A－</button><button data-b="amais">A＋</button><button data-b="reto">Endireitar</button><button data-b="voltar">↺ Posição original</button>`;
+    ? `<button data-b="flip">↔ Espelhar</button><button data-b="sombra" class="${s.pose?.sombra === false ? '' : 'on'}">◐ Sombra</button><button data-b="semcorte">✂ Sem corte</button><button data-b="trocar">Trocar pose</button><button data-b="frente">⬆ Frente</button><button data-b="tras">⬇ Trás</button><button data-b="tirar">🗑</button>`
+    : `<button data-b="editar">✎ Editar</button><button data-b="amenos">A－</button><button data-b="amais">A＋</button><button data-b="reto">Endireitar</button><button data-b="frente">⬆ Frente</button><button data-b="tras">⬇ Trás</button><button data-b="voltar">↺ Posição original</button>`;
   d.body.append(bar); const bw = bar.offsetWidth, bh = bar.offsetHeight; const rad = Math.hypot(g.w, g.h) / 2;
   let top = g.cy - rad - bh - 24; if (top < 10) top = Math.min(g.cy + rad + 80, 1350 - bh - 10);
   bar.style.left = Math.max(10, Math.min(1080 - bw - 10, g.cx - bw / 2)) + 'px'; bar.style.top = Math.max(10, top) + 'px';
 }
+// ---------- camadas: de baixo para cima (GenIA, textos e elementos) ----------
+const ZD = {pose: 2, texto: 3};
+function layers() {
+  const s = curSlide(); const L = [];
+  if (s.pose) L.push({k: 'pose', z: s.zpose ?? ZD.pose, o: 0});
+  L.push({k: 'texto', z: s.ztexto ?? ZD.texto, o: 1});
+  (s.elementos || []).forEach((e, n) => L.push({k: 'el', n, z: e.z ?? (e.tras ? 1 : 6), o: 2 + n}));
+  return L.sort((a, b) => a.z - b.z || a.o - b.o);
+}
+function applyLayers(L) {
+  const s = curSlide(); const iP = L.findIndex(x => x.k === 'pose');
+  L.forEach((x, i) => { const z = i + 1; if (x.k === 'pose') s.zpose = z; else if (x.k === 'texto') s.ztexto = z; else { const e = s.elementos[x.n]; e.z = z; e.tras = iP >= 0 ? i < iP : z === 1; } });
+}
+const laySel = x => x.k === 'pose' ? ST.sel?.t === 'pose' : x.k === 'texto' ? ST.sel?.t === 'txt' : ST.sel?.t === 'el' && ST.sel.n === x.n;
+function layIdx(sel) { const L = layers(); return [L, L.findIndex(x => sel.t === 'pose' ? x.k === 'pose' : sel.t === 'txt' ? x.k === 'texto' : x.k === 'el' && x.n === sel.n)]; }
+function moveLayer(sel, how) {
+  const [L, i] = layIdx(sel); if (i < 0) return; const it = L.splice(i, 1)[0];
+  const j = how === 'up' ? Math.min(L.length, i + 1) : how === 'down' ? Math.max(0, i - 1) : how === 'top' ? L.length : 0;
+  L.splice(j, 0, it); snap(); applyLayers(L); mark(); paint();
+}
+function layName(x) {
+  const s = curSlide(); if (x.k === 'pose') return ['🧍‍♀️', 'GenIA'];
+  if (x.k === 'texto') return ['T', 'Textos do slide'];
+  const e = s.elementos[x.n];
+  if (e.tipo === 'img') return [`<img src="${esc(e.src)}" alt="">`, e.nome || 'Meu elemento'];
+  if (e.tipo === 'blur') return [`<span style="width:100%;height:100%;border-radius:50%;background:radial-gradient(closest-side, ${GENIA.BLURS[e.cor] || GENIA.BLURS.dourado}, transparent)"></span>`, 'Blur ' + (e.cor || 'dourado')];
+  if (e.tipo === 'texto') return ['Aa', String(e.texto || 'Texto').replace(/\*/g, '').slice(0, 28)];
+  const G = GENIA.ELS[e.tipo]; return [G ? `<svg viewBox="${G.vb}" ${G.fill ? 'fill="#e2bb6a"' : 'stroke="#e2bb6a" fill="none"'}>${G.d}</svg>` : '✦', EL_NOMES[e.tipo] || e.tipo];
+}
+function layersHtml() {
+  const L = layers().reverse(); const N = L.length;
+  return `<div class="dks-lay">${L.map((x, i) => { const [ic, nm] = layName(x); const sel = x.k === 'pose' ? 'pose' : x.k === 'texto' ? 'txt' : 'el:' + x.n;
+    return `<div class="${laySel(x) ? 'on' : ''}" data-act="dks.lsel" data-v="${sel}"><span class="ic">${ic}</span><span class="nm">${esc(nm)}</span><button type="button" data-act="dks.lmov" data-v="${sel}" data-how="up" title="Subir (mais pra frente)" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" data-act="dks.lmov" data-v="${sel}" data-how="down" title="Descer (mais pra trás)" ${i === N - 1 ? 'disabled' : ''}>↓</button></div>`; }).join('')}</div>`;
+}
+function layersRender() { const c = $('#dksLay', ST.m?.el); if (c) c.innerHTML = layersHtml(); }
+const parseSel = v => v === 'pose' ? {t: 'pose'} : v === 'txt' ? null : {t: 'el', n: +v.split(':')[1]};
+ACT['dks.lsel'] = (el, e, d) => { if (e?.target?.closest('button')) return; if (ST.ed) endEdit();
+  if (d.v === 'txt') { const f = fdoc()?.querySelector('[data-k]'); ST.sel = f ? selFromEl(f) : null; } else ST.sel = parseSel(d.v); overlay(); };
+ACT['dks.lmov'] = (el, e, d) => { e?.stopPropagation?.(); if (ST.ed) endEdit(); const sel = d.v === 'txt' ? {t: 'txt'} : parseSel(d.v); moveLayer(sel, d.how); if (d.v !== 'txt') ST.sel = sel; overlay(); };
 function toFree() { const s = curSlide(); if (s.pose && !s.pose.livre) { const p = GENIA.pose(s); s.pose.livre = {left: p.left, top: p.top, h: p.h}; } }
 function startEdit(el) {
   const sel = selFromEl(el); if (!sel || sel.t !== 'txt') return; snap(); ST.sel = null; overlay();
@@ -10056,7 +10097,9 @@ function startEditEl(n) {
 function endEdit() { if (!ST.ed) return; if (ST.ed.kind === 'el') { const {el, n} = ST.ed; const e = elData(n); if (e) e.texto = el.innerText.replace(/\n$/, ''); ST.ed = null; ST.sel = {t: 'el', n}; paint(); return; } const {el, k, i} = ST.ed; setRaw(k, i, el.innerText.replace(/\n$/, '')); ST.ed = null; ST.sel = {t: 'txt', k, i}; paint(); syncFields(); }
 function wrapSel(m) { const d = fdoc(); const sl = d.getSelection(); if (!ST.ed || !sl.rangeCount) return; const txt = sl.toString(); if (!txt) return UI.toast('Selecione a palavra primeiro', 'err'); d.execCommand('insertText', false, m + txt + m); ST.ed.el.dispatchEvent(new Event('input')); }
 function barAction(a) {
-  const s = curSlide(), sel = ST.sel; snap();
+  const s = curSlide(), sel = ST.sel;
+  if ((a === 'frente' || a === 'tras') && sel) { moveLayer(sel, a === 'frente' ? 'up' : 'down'); return; }
+  snap();
   if (sel && sel.t === 'el') { const e = elData(sel.n); if (!e) return;
     const coresSvg = ['dourado', 'escuro', 'claro', 'marrom', 'branco'], coresBlur = Object.keys(GENIA.BLURS), cycle = (arr, v) => arr[(arr.indexOf(v) + 1) % arr.length];
     if (a === 'editar') { ST.hist.pop(); return startEditEl(sel.n); }
@@ -10064,7 +10107,7 @@ function barAction(a) {
     else if (a === 'dup') { const c2 = clone(e); c2.left += 40; c2.top += 40; s.elementos.push(c2); ST.sel = {t: 'el', n: s.elementos.length - 1}; }
     else if (a === 'cor') e.cor = e.tipo === 'blur' ? cycle(coresBlur, e.cor || 'dourado') : e.tipo === 'img' ? e.cor : cycle(coresSvg, e.cor || (e.tipo === 'texto' ? 'escuro' : 'dourado'));
     else if (a === 'opmenos') e.op = Math.max(.1, +((e.op ?? 1) - .15).toFixed(2)); else if (a === 'opmais') e.op = Math.min(1, +((e.op ?? 1) + .15).toFixed(2));
-    else if (a === 'camada') e.tras = !e.tras; else if (a === 'flip') e.flip = !e.flip;
+    else if (a === 'flip') e.flip = !e.flip;
     else if (a === 'amenos' || a === 'amais') e.fs = Math.round((e.fs || 60) * (a === 'amais' ? 1.08 : 1 / 1.08));
     else if (a === 'fonte') e.fonte = e.fonte === 'sans' ? 'serif' : 'sans';
     mark(); paint(); return; }
@@ -10089,13 +10132,13 @@ function bindFrame() {
     const h = e.target.closest('[data-h]');
     if (h && ST.sel) { const g = geom(ST.sel); if (ST.sel.t === 'pose') toFree(); snap();
       drag = {mode: h.dataset.h, p0: P(e), g, sel: ST.sel, a: clone(ST.sel.t === 'pose' ? curSlide().pose : ST.sel.t === 'el' ? elData(ST.sel.n) : posOf(ST.sel)), w0: ST.sel.t === 'txt' ? elOf(ST.sel).offsetWidth : 0, moved: false}; e.preventDefault(); return; }
-    const sel = selFromEl(pick(e.target));
+    const sel = selFromEl(pickAt(e));
     if (!sel) { if (ST.sel) { ST.sel = null; overlay(); } return; }
     const was = sameSel(sel, ST.sel); ST.sel = sel; overlay(); if (sel.t === 'pose') toFree(); snap();
     drag = {mode: 'move', p0: P(e), sel, a: clone(sel.t === 'pose' ? curSlide().pose : sel.t === 'el' ? elData(sel.n) : posOf(sel)), moved: false, was}; e.preventDefault();
   });
   d.addEventListener('pointermove', e => {
-    if (!drag) { d.querySelectorAll('.dk-hov').forEach(x => x.remove()); if (ST.ed) return; const sel = selFromEl(pick(e.target));
+    if (!drag) { d.querySelectorAll('.dk-hov').forEach(x => x.remove()); if (ST.ed) return; const sel = selFromEl(pickAt(e));
       if (sel && !sameSel(sel, ST.sel)) { const g = geom(sel); if (g) { const hv = d.createElement('div'); hv.className = 'dk-hov'; hv.style.cssText = `left:${g.cx - g.w / 2}px;top:${g.cy - g.h / 2}px;width:${g.w}px;height:${g.h}px;transform:rotate(${g.r}deg)`; d.body.append(hv); } }
       return; }
     const p = P(e), dx = p.x - drag.p0.x, dy = p.y - drag.p0.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; if (!drag.moved) return;
@@ -10143,6 +10186,7 @@ function ctlHtml() {
     <label>Fundo</label><select class="dks-fundo">${FUNDOS.map(([k, n]) => `<option value="${k}" ${k === (s.fundo || 'bege') ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <div class="dks-tabs">${H.btn('✦ Elementos', 'dks.tab', {cls: 'sm ' + (ST.tab !== 'meus' ? 'primary' : ''), args: {t: 'els'}})}${H.btn('📁 Meus elementos', 'dks.tab', {cls: 'sm ' + (ST.tab === 'meus' ? 'primary' : ''), args: {t: 'meus'}})}</div>
     ${ST.tab === 'meus' ? meusHtml() : elsHtml()}
+    <label style="margin-top:14px">Camadas <span style="opacity:.7">(a de cima fica na frente)</span></label><div id="dksLay">${layersHtml()}</div>
     <details><summary>Ver todos os textos deste slide</summary>${campos.map(k => `<label>${esc(CAMPO[k])}</label><textarea class="es-fb dks-f" data-k="${k}" style="min-height:${['comando', 'itens', 'antes', 'depois', 'texto'].includes(k) ? 96 : 54}px">${esc(asText(s[k]))}</textarea>`).join('')}</details>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px">${H.btn('↺ Voltar ao layout automático', 'dks.reset', {cls: 'sm'})}${H.btn('⇩ Baixar este slide', 'dks.dl1', {cls: 'sm'})}</div>`;
 }
@@ -10163,14 +10207,16 @@ function meusHtml() {
     <div class="dks-tip" style="margin-top:8px">${L.length ? 'Seus PNGs ficam guardados aqui para usar em qualquer carrossel.' : 'Envie seus PNGs (blur, setas, objetos, adesivos). De preferência com fundo transparente.'} Pode mandar vários de uma vez.</div>`;
 }
 async function loadMeus() { try { ST.meus = await Cloud.api(`wl_dark_elementos?owner_id=eq.${Cloud.owner()}&order=created_at.desc&select=*`) || []; } catch (e) { ST.meus = []; } }
-function addEl(o) { snap(); const s = curSlide(); s.elementos ||= []; s.elementos.push(o); ST.sel = {t: 'el', n: s.elementos.length - 1}; mark(); paint(); }
+function addEl(o) { snap(); const s = curSlide(); s.elementos ||= []; s.elementos.push(o); const n = s.elementos.length - 1;
+  if (s.zpose != null || s.ztexto != null || s.elementos.some(e => e.z != null)) { const L = layers(); const i = L.findIndex(x => x.k === 'el' && x.n === n); const it = L.splice(i, 1)[0]; if (o.tras) L.unshift(it); else L.push(it); applyLayers(L); }
+  ST.sel = {t: 'el', n}; mark(); paint(); }
 ACT['dks.tab'] = async (el, e, d) => { ST.tab = d.t; if (d.t === 'meus' && !ST.meus) await loadMeus(); ctlRender(); };
 ACT['dks.add'] = (el, e, d) => {
   if (e?.target?.closest('.x')) return;
   if (d.k === 'texto') { const tit = d.v === 'titulo'; return addEl({tipo: 'texto', texto: tit ? 'Seu *título* aqui' : 'Escreva aqui', fonte: tit ? 'serif' : 'sans', fs: tit ? 80 : 42, cor: curSlide().fundo === 'escuro' || curSlide().fundo === 'marrom' ? 'claro' : 'escuro', left: 140, top: 560, w: 800, h: 120}); }
   if (d.k === 'blur') return addEl({tipo: 'blur', cor: d.v, left: 290, top: 425, w: 500, h: 500, tras: true});
   if (d.k === 'svg') { const [, , vw, vh] = GENIA.ELS[d.v].vb.split(' ').map(Number); const w = 280, h = Math.round(w * vh / vw); return addEl({tipo: d.v, cor: 'dourado', left: 540 - w / 2, top: 675 - Math.round(h / 2), w, h}); }
-  if (d.k === 'img') { const m = (ST.meus || []).find(x => String(x.id) === String(d.v)); if (!m) return; const w = 360, h = Math.round(w * (m.h || 1) / (m.w || 1)); return addEl({tipo: 'img', src: m.url, left: 540 - w / 2, top: 675 - Math.round(h / 2), w, h}); }
+  if (d.k === 'img') { const m = (ST.meus || []).find(x => String(x.id) === String(d.v)); if (!m) return; const w = 360, h = Math.round(w * (m.h || 1) / (m.w || 1)); return addEl({tipo: 'img', nome: m.nome || '', src: m.url, left: 540 - w / 2, top: 675 - Math.round(h / 2), w, h}); }
 };
 ACT['dks.up'] = () => {
   const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'image/png,image/webp,image/jpeg,image/svg+xml,image/gif';
@@ -10210,16 +10256,17 @@ async function shot(i) {
   const url = await w.htmlToImage.toJpeg(d.getElementById(`s${i + 1}`), {quality: .92, width: 1080, height: 1350, pixelRatio: 1});
   ST.i = keep; ST.sel = keepSel; paint(); return url;
 }
-function stageW() { const avail = Math.min(window.innerWidth - (window.innerWidth < 900 ? 50 : 440), window.innerHeight * 0.74 / 1.25); return Math.max(300, Math.min(640, Math.round(avail))); }
+function stageW() { const avail = Math.min(window.innerWidth - (window.innerWidth < 900 ? 40 : 520), (window.innerHeight - 175) / 1.25); return Math.max(300, Math.min(1080, Math.round(avail))); }
+function fitStage() { if (!ST.m?.el?.isConnected) return window.removeEventListener('resize', fitStage); const w = stageW(); ST.S = w / 1080; const st = $('.dks-stage', ST.m.el); if (st) { st.style.width = w + 'px'; st.style.height = Math.round(w * 1.25) + 'px'; } if (ST.frame) ST.frame.style.transform = `scale(${ST.S})`; }
 ACT['dk.ed'] = async (el, e, d) => {
   const x = DK.get(d.id); if (!x) return; if (!x.fonte?.spec?.slides) return UI.toast('Este post não tem o arquivo de edição. Use "Pedir ajuste".', 'err');
   try { await loadGenia(); } catch (er) { return UI.toast(er.message, 'err'); }
   Object.assign(ST, {x, i: 0, spec: clone(x.fonte.spec), dirty: new Set(), imgs: DK.imgs(x), sel: null, ed: null, hist: [], tab: 'els', meus: null}); loadMeus();
   const w = stageW(); ST.S = w / 1080;
-  const m = ST.m = UI.open({title: '🎨 Estúdio da GenIA', sub: x.titulo || '', size: 'lg',
+  const m = ST.m = UI.open({title: '🎨 Estúdio da GenIA', sub: x.titulo || '', size: 'full',
     body: `<div class="dks"><div class="dks-stage" style="width:${w}px;height:${Math.round(w * 1.25)}px"><iframe id="dksF" style="transform:scale(${ST.S})"></iframe></div><div class="dks-ctl" id="dksCtl"></div></div>`,
     foot: `<button class="btn" data-close>Fechar</button>${H.btn('Salvar e atualizar as imagens', 'dks.save', {cls: 'primary'})}`});
-  m.el.dataset.dkid = x.id; const card = m.el.querySelector('section'); if (card) card.style.width = `min(${w + 520}px, 100%)`;
+  m.el.dataset.dkid = x.id; window.addEventListener('resize', fitStage);
   ST.frame = $('#dksF', m.el); ST.frame.srcdoc = frameHtml();
   ST.frame.onload = () => { paint(); bindFrame(); ctlRender(); };
   m.el.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.target.matches('textarea,input')) { ev.preventDefault(); undo(); } });
@@ -10245,11 +10292,13 @@ ACT['dks.save'] = async el => {
     }
     m.capa = m.imagens[0];
     await DK.patch(x.id, {midia: m, fonte: {...(x.fonte || {}), spec: ST.spec}, status: x.status === 'postado' ? 'postado' : 'em_revisao', feedback: null, edicao: null});
-    ST.m.close(); UI.toast('Pronto! As imagens novas já estão no post ✓'); App.render();
+    x.midia = m; x.fonte = {...(x.fonte || {}), spec: clone(ST.spec)}; if (x.status !== 'postado') x.status = 'em_revisao'; x.feedback = null; x.edicao = null;
+    ST.imgs = [...m.imagens]; ST.dirty.clear(); ctlRender(); try { App.softRefresh ? App.softRefresh() : App.render(); } catch (e2) {}
+    UI.toast(`Salvo ✓ ${list.length === 1 ? 'O slide ' + (list[0] + 1) + ' foi atualizado' : list.length + ' slides atualizados'}. Pode continuar editando.`);
   } catch (er) {
     console.warn(er);
     try { await DK.patch(x.id, {fonte: {...(x.fonte || {}), spec: ST.spec}, edicao: {tipo: 'genia_spec', slides: list.map(i => i + 1), em: new Date().toISOString()}, status: 'ajustar', feedback: `Editado no estúdio visual (slides ${list.map(i => i + 1).join(', ')}). Gerar de novo exatamente pelo fonte.spec.`});
-      ST.m.close(); UI.toast(`Salvei a edição. Não consegui enviar as imagens agora (${er.message}), então o Claude gera em até 1 hora.`); App.render(); }
+      x.fonte = {...(x.fonte || {}), spec: clone(ST.spec)}; x.status = 'ajustar'; ST.dirty.clear(); ctlRender(); UI.toast(`Salvei a edição. Não consegui enviar as imagens agora (${er.message}), então o Claude gera em até 1 hora. Pode continuar editando.`); }
     catch (er2) { UI.toast(er2.message, 'err'); }
   } finally { el.disabled = false; el.textContent = old; }
 };
