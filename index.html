@@ -10404,30 +10404,47 @@ ACT['dks.undo'] = () => undo();
 ACT['dks.redo'] = () => redo();
 ACT['dks.reset'] = () => { snap(); const s = curSlide(); if (s.pose) delete s.pose.livre; delete s.caixa; delete s.escala; delete s.pos; mark(); paint(); };
 ACT['dks.dl1'] = async () => { if (ST.ed) endEdit(); try { const u = await shot(ST.i); const a = document.createElement('a'); a.href = u; a.download = `slide-${String(ST.i + 1).padStart(2, '0')}.jpg`; document.body.append(a); a.click(); a.remove(); } catch (er) { UI.toast(er.message, 'err'); } };
+const tempo = (pr, ms, msg) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error(msg)), ms))]);
+async function hubUp(body, onTry) {
+  let last;
+  for (let t = 1; t <= 3; t++) {
+    onTry && onTry(t);
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 70e3);
+    try {
+      let c = Cloud.cfg(); if (c.session?.expires_at && c.session.expires_at < Date.now() + 120e3) { await tempo(Cloud.refresh(), 20e3, 'O login demorou para renovar'); c = Cloud.cfg(); }
+      const r = await fetch(`${Cloud.base()}/functions/v1/wl-hub`, {method: 'POST', signal: ctl.signal, headers: {apikey: c.key, Authorization: `Bearer ${c.session?.access_token}`, 'Content-Type': 'application/json'}, body: JSON.stringify({action: 'drive.upload', ...body})});
+      const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || ('Erro ' + r.status)); return j;
+    } catch (er) { last = er.name === 'AbortError' ? new Error('a internet ou o Google Drive demorou demais para responder') : er; await new Promise(r => setTimeout(r, 1500 * t)); }
+    finally { clearTimeout(tm); }
+  }
+  throw last;
+}
 ACT['dks.save'] = async el => {
   if (ST.ed) endEdit();
   const x = ST.x; if (!ST.dirty.size && !ST.struct) return UI.toast('Você ainda não mudou nada', 'err');
   const list = [...ST.dirty].sort((a, b) => a - b); el.disabled = true; const old = el.textContent;
   const m = clone(x.midia || {}); m.imagens = ST.imgs.slice(0, ST.spec.slides.length);
+  const feitos = [];
   let folder = (String(m.pasta || '').match(/folders\/([\w-]+)/) || [])[1];
   try {
-    if (!folder) { const f = await Hub.call('drive.folder', {path: ['Estúdio', 'Dark InfoMagnetica'], name: `${x.data}-${x.id}`}); folder = f.id; m.pasta = f.url; }
+    if (!folder) { const f = await tempo(Hub.call('drive.folder', {path: ['Estúdio', 'Dark InfoMagnetica'], name: `${x.data}-${x.id}`}), 60e3, 'o Google Drive demorou para responder'); folder = f.id; m.pasta = f.url; }
     for (const [n, i] of list.entries()) {
       el.textContent = `Gerando ${n + 1} de ${list.length}…`;
-      const data = (await shot(i)).split(',')[1];
-      el.textContent = `Enviando ${n + 1} de ${list.length}…`;
-      const j = await Hub.call('drive.upload', {id: folder, name: `slide-${String(i + 1).padStart(2, '0')}-v${Date.now().toString(36)}.jpg`, mime: 'image/jpeg', data});
-      m.imagens[i] = `https://drive.google.com/file/d/${j.id}/view`;
+      const data = (await tempo(shot(i), 60e3, 'a imagem demorou demais para ser gerada')).split(',')[1];
+      const j = await hubUp({id: folder, name: `slide-${String(i + 1).padStart(2, '0')}-v${Date.now().toString(36)}.jpg`, mime: 'image/jpeg', data}, t => { el.textContent = `Enviando ${n + 1} de ${list.length}…${t > 1 ? ` (tentando de novo, ${t}ª vez)` : ''}`; });
+      m.imagens[i] = `https://drive.google.com/file/d/${j.id}/view`; feitos.push(i);
     }
     m.capa = m.imagens[0];
-    await DK.patch(x.id, {midia: m, fonte: {...(x.fonte || {}), spec: ST.spec}, status: x.status === 'postado' ? 'postado' : 'em_revisao', feedback: null, edicao: null});
+    el.textContent = 'Guardando no post…';
+    await tempo(DK.patch(x.id, {midia: m, fonte: {...(x.fonte || {}), spec: ST.spec}, status: x.status === 'postado' ? 'postado' : 'em_revisao', feedback: null, edicao: null}), 45e3, 'o WL demorou para guardar');
     x.midia = m; x.fonte = {...(x.fonte || {}), spec: clone(ST.spec)}; if (x.status !== 'postado') x.status = 'em_revisao'; x.feedback = null; x.edicao = null;
     ST.imgs = [...m.imagens]; ST.dirty.clear(); ST.struct = false; ctlRender(); try { App.softRefresh ? App.softRefresh() : App.render(); } catch (e2) {}
     UI.toast(`Salvo ✓ ${!list.length ? 'A ordem dos slides foi atualizada' : list.length === 1 ? 'O slide ' + (list[0] + 1) + ' foi atualizado' : list.length + ' slides atualizados'}. Pode continuar editando.`);
   } catch (er) {
     console.warn(er);
-    try { await DK.patch(x.id, {fonte: {...(x.fonte || {}), spec: ST.spec}, edicao: {tipo: 'genia_spec', slides: list.map(i => i + 1), em: new Date().toISOString()}, status: 'ajustar', feedback: `Editado no estúdio visual (slides ${list.map(i => i + 1).join(', ')}). Gerar de novo exatamente pelo fonte.spec.`});
-      x.fonte = {...(x.fonte || {}), spec: clone(ST.spec)}; x.status = 'ajustar'; ST.dirty.clear(); ctlRender(); UI.toast(`Salvei a edição. Não consegui enviar as imagens agora (${er.message}), então o Claude gera em até 1 hora. Pode continuar editando.`); }
+    try { m.capa = m.imagens[0]; await tempo(DK.patch(x.id, feitos.length ? {midia: m, fonte: {...(x.fonte || {}), spec: ST.spec}} : {fonte: {...(x.fonte || {}), spec: ST.spec}}), 45e3, 'o WL demorou para guardar');
+      x.fonte = {...(x.fonte || {}), spec: clone(ST.spec)}; if (feitos.length) { x.midia = m; ST.imgs = [...m.imagens]; } feitos.forEach(i => ST.dirty.delete(i)); ctlRender();
+      UI.toast(`Não consegui enviar ${feitos.length ? 'todas as imagens' : 'as imagens'} agora (${er.message}). ${feitos.length ? feitos.length + ' foram. ' : ''}Suas mudanças estão guardadas, nada se perdeu. Clique em Salvar de novo em instantes.`, 'err'); }
     catch (er2) { UI.toast(er2.message, 'err'); }
   } finally { el.disabled = false; el.textContent = old; }
 };
