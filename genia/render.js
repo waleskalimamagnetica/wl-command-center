@@ -37,7 +37,7 @@ function poseHtml(s, f, base) {
   const cx = p.left + p.w / 2;
   const glow = semSombra ? '' : f.dark ? `<div class="glow" style="left:${cx - 450}px"></div>` : `<div class="halo" style="left:${cx - 450}px"></div>`;
   const tf = `${rot ? `rotate(${rot}deg) ` : ''}${p.flip ? 'scaleX(-1)' : ''}` || 'none';
-  return `${glow}<img class="pose" data-role="pose" src="${src}" style="left:${p.left}px;top:${p.top}px;height:${p.h}px;${s.zpose != null ? `z-index:${s.zpose};` : ''}transform-origin:${ox}% ${oy}%;transform:${tf};${clip}filter:${sombra}">`;
+  return `${glow}<img class="pose" data-role="pose" src="${src}" style="left:${p.left}px;top:${p.top}px;height:${p.h}px;${s.zpose != null ? `z-index:${s.zpose};` : ''}${s.pose && s.pose.op != null ? `opacity:${s.pose.op};` : ''}transform-origin:${ox}% ${oy}%;transform:${tf};${clip}filter:${sombra}">`;
 }
 // ---------- elementos (blur, setas, objetos, textos livres e PNGs enviados) ----------
 const ELS = {
@@ -58,16 +58,19 @@ const ELS = {
 };
 const CORES = {dourado: 'url(#gold)', escuro: '#2a170e', claro: '#F6EEE3', marrom: '#5a3524', branco: '#ffffff', preto: '#111111'};
 const BLURS = {dourado: 'rgba(233,190,110,.75)', branco: 'rgba(255,255,255,.85)', marrom: 'rgba(120,70,40,.7)', laranja: 'rgba(230,130,60,.6)', preto: 'rgba(0,0,0,.6)'};
+const corDe = (c, def) => CORES[c] || (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : def);
+const hexA = (h, a) => { const m = /^#([0-9a-f]{6})$/i.exec(h || ''); if (!m) return null; const v = parseInt(m[1], 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a})`; };
 function elHtml(e, n) {
-  const z = e.z ?? (e.tras ? 1 : 6), rot = e.rot || 0, tf = `${rot ? `rotate(${rot}deg) ` : ''}${e.flip ? 'scaleX(-1)' : ''}` || 'none';
-  const base = `position:absolute;left:${e.left}px;top:${e.top}px;width:${e.w}px;height:${e.h}px;z-index:${z};opacity:${e.op ?? 1};transform:${tf};`;
+  const z = e.z ?? (e.tras ? 1 : 6), rot = e.rot || 0, tf = `${rot ? `rotate(${rot}deg) ` : ''}${e.flip ? 'scaleX(-1) ' : ''}${e.flipv ? 'scaleY(-1)' : ''}`.trim() || 'none';
+  const sh = e.sombra && e.tipo !== 'blur' ? (e.tipo === 'texto' ? 'text-shadow:0 6px 18px rgba(0,0,0,.35);' : 'filter:drop-shadow(0 14px 18px rgba(0,0,0,.32)) drop-shadow(0 3px 5px rgba(0,0,0,.2));') : '';
+  const base = `position:absolute;left:${e.left}px;top:${e.top}px;width:${e.w}px;height:${e.h}px;z-index:${z};opacity:${e.op ?? 1};transform:${tf};${sh}`;
   const at = ` data-el="${n}" style="${base}`;
-  if (e.tipo === 'img') return `<img${at}object-fit:contain" src="${esc(e.src)}">`;
-  if (e.tipo === 'blur') return `<div${at}border-radius:50%;background:radial-gradient(closest-side, ${BLURS[e.cor] || BLURS.dourado}, transparent)"></div>`;
-  if (e.tipo === 'texto') { const c = e.cor || 'escuro'; const col = c === 'dourado' ? '' : `color:${CORES[c] || CORES.escuro};`;
-    return `<div${at}height:auto;${col}font-family:${e.fonte === 'sans' ? 'DM' : 'PF'};font-weight:${e.fonte === 'sans' ? 500 : 700};${e.italico ? 'font-style:italic;' : ''}font-size:${e.fs || 60}px;line-height:1.15;text-align:${e.alinhar || 'left'}"><span class="eltx ${c === 'dourado' ? 'gd' : ''}" data-et="${n}">${md(e.texto || '')}</span></div>`; }
+  if (e.tipo === 'img') return `<img${at}object-fit:${e.raio ? 'cover' : 'contain'};${e.raio ? `border-radius:${e.raio}px;` : ''}" src="${esc(e.src)}">`;
+  if (e.tipo === 'blur') return `<div${at}border-radius:50%;background:radial-gradient(closest-side, ${BLURS[e.cor] || hexA(e.cor, .75) || BLURS.dourado}, transparent)"></div>`;
+  if (e.tipo === 'texto') { const c = e.cor || 'escuro'; const col = c === 'dourado' ? '' : `color:${corDe(c, CORES.escuro)};`;
+    return `<div${at}height:auto;${col}font-family:${e.fonte === 'sans' ? 'DM' : 'PF'};font-weight:${e.fonte === 'sans' ? (e.negrito ? 700 : 500) : (e.negrito ? 800 : 700)};${e.italico ? 'font-style:italic;' : ''}font-size:${e.fs || 60}px;line-height:${e.lh || 1.15};letter-spacing:${e.ls || 0}px;${e.maiusc ? 'text-transform:uppercase;' : ''}text-align:${e.alinhar || 'left'}"><span class="eltx ${c === 'dourado' ? 'gd' : ''}" data-et="${n}">${md(e.texto || '')}</span></div>`; }
   const L = ELS[e.tipo] || ELS.brilho; const [, , vw, vh] = L.vb.split(' ').map(Number); const gid = `ge${n}_${e.tipo}`;
-  const cor = (e.cor || 'dourado') === 'dourado' ? `url(#${gid})` : (CORES[e.cor] || CORES.escuro);
+  const cor = (e.cor || 'dourado') === 'dourado' ? `url(#${gid})` : corDe(e.cor, CORES.escuro);
   const defs = `<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${vw}" y2="${vh}"><stop offset="0" stop-color="#f6dc98"/><stop offset=".5" stop-color="#d4a752"/><stop offset="1" stop-color="#a8752e"/></linearGradient></defs>`;
   return `<svg${at}" viewBox="${L.vb}" preserveAspectRatio="none" ${L.fill ? `fill="${cor}" stroke="none"` : `stroke="${cor}" fill="none"`}>${defs}${L.d}</svg>`;
 }
@@ -107,7 +110,7 @@ function fit(root) {
     hs.forEach(h => { h.style.fontSize = ''; }); box.querySelectorAll('.itens').forEach(i => { i.style.gap = ''; });
     // posição, largura, giro e tamanho de cada texto mexido no estúdio
     box.querySelectorAll('[data-pos]').forEach(el => { let P = {}; try { P = JSON.parse(el.dataset.pos); } catch (e) {}
-      el.style.transform = `translate(${P.dx || 0}px, ${P.dy || 0}px) rotate(${P.r || 0}deg)`; if (P.w) { el.style.width = P.w + 'px'; el.style.maxWidth = 'none'; } if (getComputedStyle(el).display === 'inline') el.style.display = 'inline-block'; });
+      el.style.transform = `translate(${P.dx || 0}px, ${P.dy || 0}px) rotate(${P.r || 0}deg)`; if (P.w) { el.style.width = P.w + 'px'; el.style.maxWidth = 'none'; } if (getComputedStyle(el).display === 'inline') el.style.display = 'inline-block'; el.style.opacity = P.op ?? ''; el.style.color = P.cor || ''; el.style.textAlign = P.al || ''; el.style.letterSpacing = P.ls ? P.ls + 'px' : ''; });
     const mult = h => { const P = h.dataset.pos ? JSON.parse(h.dataset.pos) : {}; return k * (P.fs || 1); };
     hs.forEach(h => { const m = mult(h); if (m !== 1) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * m) + 'px'; });
     let g = 0;
@@ -120,7 +123,7 @@ function fit(root) {
   return out;
 }
 G.GENIA = {
-  POSES, FUNDOS, ELS, CORES, BLURS, md, pose, fit,
+  POSES, FUNDOS, ELS, CORES, BLURS, corDe, md, pose, fit,
   css: base => CSS.split('FONTS/').join(base + 'fonts/'),
   defs: DEFS,
   html: (slides, base) => DEFS + slides.map((s, i) => slide(s, i + 1, slides.length, i === slides.length - 1, base)).join(''),
