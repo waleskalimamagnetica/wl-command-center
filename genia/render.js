@@ -15,11 +15,13 @@ function pose(s) {
   const pz = s.pose; if (!pz || !pz.id) return null; const P = POSES[pz.id]; if (!P) return null;
   if (pz.livre) return {id: pz.id, left: pz.livre.left, top: pz.livre.top, h: pz.livre.h, w: Math.round(pz.livre.h * P.w / P.h), flip: !!pz.espelhar, cena: P.t === 'cena'};
   const lado = pz.lado || 'dir', alt = pz.altura ?? 80, x = pz.x || 0, y = pz.y || 0, larg = pz.largura || 720;
-  const H = 1350 * alt / 100; const k = Math.min(larg / P.w, H / P.h); const w = P.w * k, h = P.h * k;
+  const H = 1350 * alt / 100; const k = Math.min(larg / P.w, H / P.h); let w = P.w * k, h = P.h * k;
   const boxLeft = lado === 'dir' ? 1080 - larg + 130 - x : lado === 'esq' ? -130 + x : 540 - larg / 2 + x;
-  let left = boxLeft + (larg - w) / 2; const top = 1350 + 2 - y - h;
-  // nunca cortar demais na borda: no máximo 40px para fora
-  if (left + w > 1120) left = 1120 - w; if (left < -40) left = -40;
+  let left = boxLeft + (larg - w) / 2;
+  // nunca cortar na borda (no máximo 40px para fora) e nunca empurrar para cima do texto: se não cabe, diminui
+  if (lado === 'dir' && left + w > 1120) { const nw = 1120 - left; h = h * nw / w; w = nw; }
+  if (lado === 'esq' && left < -40) { const nw = left + w + 40; h = h * nw / w; w = nw; left = -40; }
+  const top = 1350 + 2 - y - h;
   return {id: pz.id, left: Math.round(left), top: Math.round(top), h: Math.round(h), w: Math.round(w), flip: !!pz.espelhar, cena: P.t === 'cena', lado};
 }
 function poseHtml(s, f, base) {

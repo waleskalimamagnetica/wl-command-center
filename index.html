@@ -9947,7 +9947,7 @@ ACT['dk.fb'] = (el, e, d) => {
 /* ---------- estúdio visual: arrastar e redimensionar a GenIA e o texto, editar tudo, salvar direto no Drive ---------- */
 const GBASE = 'genia/';
 const H2I = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
-const loadGenia = () => window.GENIA ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = GBASE + 'render.js?v=1'; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o desenho da GenIA')); document.head.append(s); });
+const loadGenia = () => window.GENIA ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = GBASE + 'render.js?v=2'; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o desenho da GenIA')); document.head.append(s); });
 const clone = o => JSON.parse(JSON.stringify(o));
 const asText = v => Array.isArray(v) ? v.map(z => typeof z === 'string' ? z : (z.texto || '')).join('\n') : String(v ?? '');
 const fromText = (old, txt) => { const lines = String(txt).split('\n').map(l => l.trim()).filter(Boolean); if (Array.isArray(old) && old.length && typeof old[0] === 'object') return lines.map((l, k) => ({...(old[k] || old[old.length - 1] || {}), texto: l})); return lines; };
