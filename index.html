@@ -10391,7 +10391,7 @@ ACT['dk.ed'] = async (el, e, d) => {
   try { await loadGenia(); } catch (er) { return UI.toast(er.message, 'err'); }
   Object.assign(ST, {x, i: 0, spec: clone(x.fonte.spec), dirty: new Set(), imgs: DK.imgs(x), sel: null, ed: null, hist: [], fut: [], struct: false, tab: 'els', meus: null}); loadMeus();
   const w = stageW(); ST.S = w / 1080;
-  const m = ST.m = UI.open({title: '🎨 Estúdio da GenIA', sub: x.titulo || '', size: 'full',
+  const m = ST.m = UI.open({title: '🎨 Estúdio da GenIA', sub: x.titulo || '', size: 'full', onClose: () => atrasRefresh(x.id),
     body: `<div class="dks"><div class="dks-stage" style="width:${w}px;height:${Math.round(w * 1.25)}px"><iframe id="dksF" style="transform:scale(${ST.S})"></iframe></div><div class="dks-ctl" id="dksCtl"></div></div>`,
     foot: `<button class="btn" data-close>Fechar</button>${H.btn('Salvar e atualizar as imagens', 'dks.save', {cls: 'primary'})}`});
   m.el.dataset.dkid = x.id; window.addEventListener('resize', fitStage);
@@ -10419,6 +10419,8 @@ async function hubUp(body, onTry) {
   }
   throw last;
 }
+// depois de salvar, atualiza o post aberto por baixo e a lista (Revisar, Prontos...)
+function atrasRefresh(id) { const r = DK.get(id); if (r) UI.stack.forEach(s => { if (s !== ST.m && s.el.dataset.dkid === String(id) && s.body) s.body.innerHTML = postCard(r); }); try { App.render(); } catch (e) {} }
 ACT['dks.save'] = async el => {
   if (ST.ed) endEdit();
   const x = ST.x; if (!ST.dirty.size && !ST.struct) return UI.toast('Você ainda não mudou nada', 'err');
@@ -10436,14 +10438,14 @@ ACT['dks.save'] = async el => {
     }
     m.capa = m.imagens[0];
     el.textContent = 'Guardando no post…';
-    await tempo(DK.patch(x.id, {midia: m, fonte: {...(x.fonte || {}), spec: ST.spec}, status: x.status === 'postado' ? 'postado' : 'em_revisao', feedback: null, edicao: null}), 45e3, 'o WL demorou para guardar');
+    const nv = await tempo(DK.patch(x.id, {midia: m, fonte: {...(x.fonte || {}), spec: ST.spec}, status: x.status === 'postado' ? 'postado' : 'em_revisao', feedback: null, edicao: null}), 45e3, 'o WL demorou para guardar');
     x.midia = m; x.fonte = {...(x.fonte || {}), spec: clone(ST.spec)}; if (x.status !== 'postado') x.status = 'em_revisao'; x.feedback = null; x.edicao = null;
-    ST.imgs = [...m.imagens]; ST.dirty.clear(); ST.struct = false; ctlRender(); try { App.softRefresh ? App.softRefresh() : App.render(); } catch (e2) {}
+    if (nv) ST.x = nv; ST.imgs = [...m.imagens]; ST.dirty.clear(); ST.struct = false; ctlRender(); atrasRefresh(x.id);
     UI.toast(`Salvo ✓ ${!list.length ? 'A ordem dos slides foi atualizada' : list.length === 1 ? 'O slide ' + (list[0] + 1) + ' foi atualizado' : list.length + ' slides atualizados'}. Pode continuar editando.`);
   } catch (er) {
     console.warn(er);
-    try { m.capa = m.imagens[0]; await tempo(DK.patch(x.id, feitos.length ? {midia: m, fonte: {...(x.fonte || {}), spec: ST.spec}} : {fonte: {...(x.fonte || {}), spec: ST.spec}}), 45e3, 'o WL demorou para guardar');
-      x.fonte = {...(x.fonte || {}), spec: clone(ST.spec)}; if (feitos.length) { x.midia = m; ST.imgs = [...m.imagens]; } feitos.forEach(i => ST.dirty.delete(i)); ctlRender();
+    try { m.capa = m.imagens[0]; const nv2 = await tempo(DK.patch(x.id, feitos.length ? {midia: m, fonte: {...(x.fonte || {}), spec: ST.spec}} : {fonte: {...(x.fonte || {}), spec: ST.spec}}), 45e3, 'o WL demorou para guardar'); if (nv2) ST.x = nv2;
+      x.fonte = {...(x.fonte || {}), spec: clone(ST.spec)}; if (feitos.length) { x.midia = m; ST.imgs = [...m.imagens]; } feitos.forEach(i => ST.dirty.delete(i)); ctlRender(); atrasRefresh(x.id);
       UI.toast(`Não consegui enviar ${feitos.length ? 'todas as imagens' : 'as imagens'} agora (${er.message}). ${feitos.length ? feitos.length + ' foram. ' : ''}Suas mudanças estão guardadas, nada se perdeu. Clique em Salvar de novo em instantes.`, 'err'); }
     catch (er2) { UI.toast(er2.message, 'err'); }
   } finally { el.disabled = false; el.textContent = old; }
