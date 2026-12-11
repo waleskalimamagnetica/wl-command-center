@@ -9971,6 +9971,7 @@ async function baixarPost(x, lista, el) {
   } catch (er) { UI.toast('Não consegui baixar: ' + er.message, 'err'); }
   finally { if (el) el.textContent = old; }
 }
+window.baixarPost = baixarPost;
 ACT['dk.dlcapa'] = (el, e, d) => { const x = DK.get(d.id); if (x?.midia?.capa) baixarPost(x, [[x.midia.capa, '-capa']], el); };
 ACT['dk.dl'] = (el, e, d) => { const x = DK.get(d.id); if (!x) return;
   if (DK.reel(x)) return baixarPost(x, [[x.midia.video, '']], el);
