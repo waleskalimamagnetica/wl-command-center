@@ -9899,6 +9899,7 @@ function acoes(x) {
   if (!DK.reel(x) && DK.imgs(x).length && x.fonte?.spec) b.push(H.btn('🎨 Abrir no estúdio', 'dk.ed', {cls: 'primary', args: {id: x.id}}));
   if (st !== 'postado') b.push(H.btn('🎤 Pedir ajuste', 'dk.fb', {args: {id: x.id}}));
   if (x.legenda) b.push(H.btn('⧉ Copiar legenda', 'dk.copy', {args: {id: x.id}}));
+  if (x.funil) b.push(H.btn(`🤖 Funil ${esc(x.palavra || '')}`, 'dk.funil', {args: {id: x.id}}));
   if (DK.reel(x)) { if ((x.midia || {}).video) b.push(H.btn('⇩ Baixar vídeo', 'dk.dl', {args: {id: x.id}})); if ((x.midia || {}).capa) b.push(H.btn('⇩ Capa', 'dk.dlcapa', {cls: 'ghost', args: {id: x.id}})); }
   else if (DK.imgs(x).length) b.push(H.btn(`⇩ Baixar ${DK.imgs(x).length} imagens`, 'dk.dl', {args: {id: x.id}}));
   if (st === 'em_revisao') b.push(H.btn('✓ Aprovar', 'dk.set', {cls: 'primary', args: {id: x.id, st: 'aprovado'}}));
@@ -9938,6 +9939,9 @@ ACT['dk.open'] = (el, e, d) => { const x = DK.get(d.id); if (!x) return; const m
 ACT['dk.set'] = async (el, e, d) => {
   if (d.st === 'descartada' && !await UI.confirm('Descartar este conteúdo?', 'Ele sai da lista. Dá para recuperar pedindo ao Claude.', 'Descartar', true)) return;
   await DK.patch(d.id, {status: d.st}); close(d.id); UI.toast({aprovado: 'Aprovado ✓ Já está em Prontos para postar', postado: 'Marcado como postado ✓', descartada: 'Descartado'}[d.st] || 'Feito ✓'); App.render(); };
+ACT['dk.funil'] = (el, e, d) => { const x = DK.get(d.id); if (!x?.funil) return;
+  const m = UI.open({kind: 'dialog', size: 'lg', title: `🤖 Funil do ManyChat · ${x.palavra || ''}`, sub: 'Palavra nova: crie esta automação no ManyChat da @infomagnetica (gatilho: comentário com a palavra, em qualquer post ou reel).', body: `<div class="es-field" style="white-space:pre-wrap;line-height:1.5;max-height:60vh;overflow:auto">${esc(x.funil)}</div>`, foot: `<button class="btn" data-close>Fechar</button><button class="btn primary" data-cp>⧉ Copiar funil</button>`});
+  m.el.querySelector('[data-cp]').onclick = () => UI.copy(x.funil); };
 ACT['dk.copy'] = (el, e, d) => { const x = DK.get(d.id); UI.copy(x?.legenda || ''); };
 const baixar = u => { const a = document.createElement('a'); a.href = PC.dl(u); a.target = '_blank'; a.rel = 'noopener'; a.download = ''; document.body.append(a); a.click(); a.remove(); };
 ACT['dk.dlcapa'] = (el, e, d) => { const x = DK.get(d.id); if (x?.midia?.capa) baixar(x.midia.capa); };
