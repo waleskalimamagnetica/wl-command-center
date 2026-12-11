@@ -8760,7 +8760,7 @@ ACT['pc.auto'] = el => { const c = PC.cur; Data.update(c.k, c.id, {automationOn:
 ACT['pc.edit'] = () => { const c = PC.cur; if (!PC.admin()) return; UI.closeAll(); Form.open(c.k, c.id, {}, {onSave: () => { App.render(); reopen(); }}); };
 ACT['pc.dup'] = () => { const c = PC.cur; const x = get(c.k, c.id); const {id, createdAt, updatedAt, history, m, postLink, ...rest} = x; const n = Data.create(c.k, {...rest, name: x.name + ' (cópia)', status: 'Ideia', postDate: '', automationOn: ''}); App.render(); PC.detail(c.k, n.id); };
 ACT['pc.del'] = async () => { const c = PC.cur; if (!PC.admin()) return; const x = get(c.k, c.id); if (!await UI.confirm(`Apagar "${x.name}"?`, 'Vai para a lixeira (dá para restaurar em Configurações).', 'Apagar', true)) return; Data.remove(c.k, c.id); UI.closeAll(); App.render(); };
-ACT['pc.dl'] = () => { const c = PC.cur; const x = get(c.k, c.id); PC.slides(c.k, x).forEach((u, j) => setTimeout(() => { const a = document.createElement('a'); a.href = PC.dl(u.replace(/#video$/, '')); a.target = '_blank'; a.rel = 'noopener'; a.download = ''; document.body.append(a); a.click(); a.remove(); }, j * 700)); UI.toast('Baixando os arquivos… se o navegador pedir, permita vários downloads'); };
+ACT['pc.dl'] = (el) => { const c = PC.cur; const x = get(c.k, c.id); baixarPost(x || {}, PC.slides(c.k, x).map((u, j) => [u.replace(/#video$/, ''), '-' + String(j + 1).padStart(2, '0')]), el); };
 ACT['pc.msave'] = () => { const c = PC.cur; const f = $('#pcm'); const m = {...(get(c.k, c.id).m || {})}; [...f.elements].forEach(i => { if (!i.name) return; m[i.name] = i.name === 'printUrl' ? i.value.trim() : (i.value === '' ? '' : num(i.value)); }); m.src = 'Insights (à mão)'; m.at = nowStamp(); Data.update(c.k, c.id, {m}, 'Métricas preenchidas'); UI.toast('Métricas salvas ✓'); App.render(); reopen(); };
 ACT['pc.print'] = async el => { const c = PC.cur; const f = el.files[0]; if (!f) return; if (f.size > 20 * 1048576) return UI.toast('Imagem grande demais', 'err');
   try { UI.toast('Enviando o print para o Drive…'); const dir = await Hub.call('drive.folder', {path: ['Redes Sociais'], name: 'Prints de métricas'}); const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(f); });
@@ -9344,7 +9344,7 @@ document.addEventListener('pointerdown', e => { const v = e.target.closest?.('.e
   document.addEventListener('touchstart', e => { st = e.target.closest('.es-stage'); if (st) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, {passive: true});
   document.addEventListener('touchend', e => { if (!st) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; const t = st; st = null; if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return; e.stopPropagation(); ACT['es.sl'](t, null, {d: dx < 0 ? 1 : -1}); }, {passive: true, capture: true});
   document.addEventListener('keydown', e => { if (!['ArrowRight', 'ArrowLeft'].includes(e.key) || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const vs = [...document.querySelectorAll('.es-viewer')].filter(v => v.offsetParent && !v.closest('#esSwipe')); const top = vs.filter(v => v.closest('.modal,.dialog,[role=dialog],.ui-layer,.drawer')); const v = (ES.lastV && vs.includes(ES.lastV)) ? ES.lastV : (top[top.length - 1] || vs[0]); if (!v) return; e.preventDefault(); e.stopImmediatePropagation(); ACT['es.sl'](v.querySelector('.es-stage'), null, {d: e.key === 'ArrowRight' ? 1 : -1}); }, true); }
-ACT['es.dl'] = (el, e, d) => { const x = ES.get(d.id); if (!x) return; const m = x.midia || {}; [...ES.imgs(x), ...(m.video ? [m.video] : [])].forEach((u, i) => setTimeout(() => window.open(PC.dl(u), '_blank'), i * 400)); };
+ACT['es.dl'] = (el, e, d) => { const x = ES.get(d.id); if (!x) return; const m = x.midia || {}; baixarPost(x, [...ES.imgs(x).map((u, i) => [u, '-' + String(i + 1).padStart(2, '0')]), ...(m.video ? [[m.video, '-video']] : [])], el); };
 
 /* pedir ajuste: texto ou microfone (o navegador transforma a fala em texto) */
 ACT['es.fb'] = (el, e, d) => {
@@ -9950,12 +9950,31 @@ ACT['dk.funil'] = (el, e, d) => { const x = DK.get(d.id); if (!x?.funil) return;
   const m = UI.open({kind: 'dialog', size: 'lg', title: `🤖 Funil do ManyChat · ${x.palavra || ''}`, sub: 'Palavra nova: crie esta automação no ManyChat da @infomagnetica (gatilho: comentário com a palavra, em qualquer post ou reel).', body: `<div class="es-field" style="white-space:pre-wrap;line-height:1.5;max-height:60vh;overflow:auto">${esc(x.funil)}</div>`, foot: `<button class="btn" data-close>Fechar</button><button class="btn primary" data-cp>⧉ Copiar funil</button>`});
   m.el.querySelector('[data-cp]').onclick = () => UI.copy(x.funil); };
 ACT['dk.copy'] = (el, e, d) => { const x = DK.get(d.id); UI.copy(x?.legenda || ''); };
-const baixar = u => { const a = document.createElement('a'); a.href = PC.dl(u); a.target = '_blank'; a.rel = 'noopener'; a.download = ''; document.body.append(a); a.click(); a.remove(); };
-ACT['dk.dlcapa'] = (el, e, d) => { const x = DK.get(d.id); if (x?.midia?.capa) baixar(x.midia.capa); };
+// baixa pelo servidor do WL (o Drive sozinho só abre a página do Google em vez de baixar)
+async function pegaArq(u) {
+  const id = PC.did(u || ''); if (!id) throw new Error('arquivo sem link do Drive');
+  let c = Cloud.cfg(); if (c.session?.expires_at && c.session.expires_at < Date.now() + 60e3) { await Cloud.refresh(); c = Cloud.cfg(); }
+  const r = await fetch(`${Cloud.base()}/functions/v1/wl-arquivo`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${c.session?.access_token}`, 'Content-Type': 'application/json'}, body: JSON.stringify({id})});
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || ('erro ' + r.status)); }
+  return r.blob();
+}
+const nomeArq = (x, suf, b) => `${String(x.titulo || 'post').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 40) || 'post'}${suf}.${/png/.test(b.type) ? 'png' : /video|mp4/.test(b.type) ? 'mp4' : 'jpg'}`;
+function salvaBlob(b, nome) { const url = URL.createObjectURL(b); const a = document.createElement('a'); a.href = url; a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60e3); }
+async function baixarPost(x, lista, el) {
+  const old = el ? el.textContent : ''; const files = [];
+  try {
+    for (let i = 0; i < lista.length; i++) { if (el) el.textContent = `Preparando ${i + 1} de ${lista.length}…`; const [u, suf] = lista[i]; const b = await pegaArq(u); files.push(new File([b], nomeArq(x, suf, b), {type: b.type || 'image/jpeg'})); }
+    const celular = matchMedia('(pointer:coarse)').matches;
+    if (celular && navigator.canShare && navigator.canShare({files})) { try { await navigator.share({files}); return; } catch (er) { if (er.name === 'AbortError') return; } }
+    files.forEach((f, i) => setTimeout(() => salvaBlob(f, f.name), i * 400));
+    UI.toast(`${files.length > 1 ? files.length + ' arquivos baixados' : 'Arquivo baixado'} ✓ (se o navegador perguntar, permita vários downloads)`);
+  } catch (er) { UI.toast('Não consegui baixar: ' + er.message, 'err'); }
+  finally { if (el) el.textContent = old; }
+}
+ACT['dk.dlcapa'] = (el, e, d) => { const x = DK.get(d.id); if (x?.midia?.capa) baixarPost(x, [[x.midia.capa, '-capa']], el); };
 ACT['dk.dl'] = (el, e, d) => { const x = DK.get(d.id); if (!x) return;
-  if (DK.reel(x)) { baixar(x.midia.video); return UI.toast('Baixando o vídeo… a música em alta você escolhe no Instagram na hora de postar'); }
-  DK.imgs(x).forEach((u, j) => setTimeout(() => { const a = document.createElement('a'); a.href = PC.dl(u); a.target = '_blank'; a.rel = 'noopener'; a.download = ''; document.body.append(a); a.click(); a.remove(); }, j * 700));
-  UI.toast('Baixando as imagens na ordem… se o navegador pedir, permita vários downloads'); };
+  if (DK.reel(x)) return baixarPost(x, [[x.midia.video, '']], el);
+  const L = DK.imgs(x); baixarPost(x, L.map((u, i) => [u, '-' + String(i + 1).padStart(2, '0')]), el); };
 ACT['dk.fb'] = (el, e, d) => {
   const x = DK.get(d.id); if (!x) return; const vw = el?.closest('.dk-post')?.querySelector('.es-viewer'); const i = vw ? +vw.dataset.i : 0;
   const m = UI.open({kind: 'dialog', title: 'O que você quer mudar?', sub: esc(x.titulo || ''), body: `<p class="small muted">Escreva do seu jeito. O Claude refaz só o que você apontar e devolve para revisar.</p><textarea class="es-fb" id="dkFb">${esc(vw && +vw.dataset.n > 1 ? `Na imagem ${i + 1}: ` : '')}</textarea>`,
