@@ -9918,7 +9918,7 @@ function perfilView(pid) {
   DK.load(); const S = DK.S();
   const n = s => DK.of(pid, s).length;
   const tab = (v, l, c) => H.btn(`${l}${c ? `<span class="es-count">${c}</span>` : ''}`, 'dk.view', {cls: 'sm ' + (S.view === v ? 'primary' : ''), args: {v}});
-  const top = `<div class="es-top">${H.btn('‹ Perfis', 'nav', {cls: 'sm ghost', args: {to: '#/dark/perfis'}})}<div class="seg">${tab('revisar', '👀 Revisar', n('em_revisao'))}${tab('ajuste', '✍ Em ajuste', n('ajustar'))}${tab('prontos', '📲 Prontos para postar', n('aprovado'))}${tab('todos', '▦ Todos')}</div><div class="seg">${[['', 'Tudo'], ['carrossel', '🖼 Carrosséis'], ['reel', '🎬 Reels']].map(([v, l]) => H.btn(l, 'dk.tipo', {cls: 'sm ' + ((S.tipo || '') === v ? 'primary' : ''), args: {v}})).join('')}</div><div class="grow"></div>${H.btn('↻ Atualizar', 'dk.reload', {cls: 'sm ghost'})}</div>`;
+  const top = `<div class="es-top">${H.btn('‹ Perfis', 'nav', {cls: 'sm ghost', args: {to: '#/dark/perfis'}})}<div class="seg">${tab('revisar', '👀 Revisar', n('em_revisao'))}${tab('ajuste', '✍ Em ajuste', n('ajustar'))}${tab('prontos', '📲 Prontos para postar', n('aprovado'))}${tab('todos', '▦ Todos')}</div>${H.btn('🎙 Voz', 'dk.voz', {cls: 'sm ghost', title: 'Chave da ElevenLabs para a narração com a sua voz'})}<div class="seg">${[['', 'Tudo'], ['carrossel', '🖼 Carrosséis'], ['reel', '🎬 Reels']].map(([v, l]) => H.btn(l, 'dk.tipo', {cls: 'sm ' + ((S.tipo || '') === v ? 'primary' : ''), args: {v}})).join('')}</div><div class="grow"></div>${H.btn('↻ Atualizar', 'dk.reload', {cls: 'sm ghost'})}</div>`;
   let body;
   if (DK.err) body = `<div class="alert red">Não consegui carregar: ${esc(DK.err)}</div>`;
   else if (!DK.at) body = H.empty('Carregando…');
@@ -9939,6 +9939,13 @@ ACT['dk.open'] = (el, e, d) => { const x = DK.get(d.id); if (!x) return; const m
 ACT['dk.set'] = async (el, e, d) => {
   if (d.st === 'descartada' && !await UI.confirm('Descartar este conteúdo?', 'Ele sai da lista. Dá para recuperar pedindo ao Claude.', 'Descartar', true)) return;
   await DK.patch(d.id, {status: d.st}); close(d.id); UI.toast({aprovado: 'Aprovado ✓ Já está em Prontos para postar', postado: 'Marcado como postado ✓', descartada: 'Descartado'}[d.st] || 'Feito ✓'); App.render(); };
+ACT['dk.voz'] = () => {
+  const m = UI.open({kind: 'dialog', title: '🎙 Sua voz nos reels (ElevenLabs)', sub: 'A chave vai direto para o cofre do WL. Ela não aparece no chat nem nos arquivos.',
+    body: `<ol class="small" style="line-height:1.6;margin:0 0 10px 18px"><li>Na ElevenLabs: <b>Developers › API Keys › Create API Key</b>.</li><li>Deixe ligada a permissão <b>Text to Speech</b> (e Voices: leitura).</li><li>Copie a chave inteira, a que começa com <b>sk_</b> (o ID da chave não serve).</li></ol><input type="password" id="dkVoz" placeholder="sk_..." autocomplete="off" style="width:100%">`,
+    foot: `<button class="btn" data-close>Cancelar</button><button class="btn primary" data-ok>Salvar no cofre</button>`});
+  m.el.querySelector('[data-ok]').onclick = async () => { const v = m.el.querySelector('#dkVoz').value.trim(); if (!v) return;
+    try { await Cloud.api('rpc/wl_salvar_chave_elevenlabs', {method: 'POST', body: {valor: v}}); m.close(); UI.toast('Chave salva no cofre ✓ Pode me avisar no chat que eu testo a sua voz'); }
+    catch (er) { UI.toast(String(er.message || er).replace(/^.*?"message":"?([^"]+).*$/, '$1'), 'err'); } }; };
 ACT['dk.funil'] = (el, e, d) => { const x = DK.get(d.id); if (!x?.funil) return;
   const m = UI.open({kind: 'dialog', size: 'lg', title: `🤖 Funil do ManyChat · ${x.palavra || ''}`, sub: 'Palavra nova: crie esta automação no ManyChat da @infomagnetica (gatilho: comentário com a palavra, em qualquer post ou reel).', body: `<div class="es-field" style="white-space:pre-wrap;line-height:1.5;max-height:60vh;overflow:auto">${esc(x.funil)}</div>`, foot: `<button class="btn" data-close>Fechar</button><button class="btn primary" data-cp>⧉ Copiar funil</button>`});
   m.el.querySelector('[data-cp]').onclick = () => UI.copy(x.funil); };
