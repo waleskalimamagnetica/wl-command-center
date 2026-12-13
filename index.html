@@ -9160,6 +9160,7 @@ const css = `
 .es-today{display:flex;flex-direction:column;gap:12px}.es-trow{display:grid;grid-template-columns:70px 120px 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--stroke);border-radius:12px;padding:10px}
 .es-trow .th{width:120px;height:150px;border-radius:8px;background:var(--bg2) center/cover no-repeat}
 @media(max-width:720px){.es-trow{grid-template-columns:1fr}.es-trow .th{width:100%;height:220px}.es-acts .btn{min-width:0;flex:1}}
+@media(max-width:720px){.dk-post .es-acts{gap:8px}.dk-post .es-acts .btn{flex:1 1 calc(50% - 8px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:10px;padding-right:10px}.dk-post .es-acts .btn.ghost.danger{flex:0 0 52px}}
 .es-mic.on{background:#c0392b;color:#fff;border-color:#c0392b}
 .es-fb{width:100%;min-height:90px;border:1px solid var(--stroke);border-radius:10px;padding:10px;font:inherit;background:var(--panel2);color:var(--ink)}
 `;
