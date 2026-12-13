@@ -10434,9 +10434,14 @@ function ctlBind() {
 async function shot(i) {
   const keep = ST.i, keepSel = ST.sel; ST.i = i; ST.sel = null; paint(); const d = fdoc(), w = ST.frame.contentWindow;
   await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  await Promise.all([...d.images].map(im => im.decode ? im.decode().catch(() => 0) : 0));
   await d.fonts.ready; GENIA.fit(d); d.querySelectorAll('.dk-sel,.dk-bar,.dk-hov').forEach(x => x.remove());
   if (!w.htmlToImage) throw new Error('A ferramenta de imagem não carregou. Confira a internet e tente de novo.');
-  const url = await w.htmlToImage.toJpeg(d.getElementById(`s${i + 1}`), {quality: .92, width: 1080, height: 1350, pixelRatio: 1});
+  // iPhone/Safari: a primeira captura costuma sair sem as imagens (pose, fotos). Captura até 3 vezes e fica com a última.
+  const op = {quality: .92, width: 1080, height: 1350, pixelRatio: 1}, alvo = d.getElementById(`s${i + 1}`);
+  const safari = /iP(hone|ad|od)|Macintosh.*Safari|^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+  let url = await w.htmlToImage.toJpeg(alvo, op);
+  if (safari && d.images.length) { await new Promise(r => setTimeout(r, 250)); url = await w.htmlToImage.toJpeg(alvo, op); await new Promise(r => setTimeout(r, 250)); url = await w.htmlToImage.toJpeg(alvo, op); }
   ST.i = keep; ST.sel = keepSel; paint(); return url;
 }
 function stageW() { const avail = Math.min(window.innerWidth - (window.innerWidth < 900 ? 40 : 520), (window.innerHeight - 175) / 1.25); return Math.max(300, Math.min(1080, Math.round(avail))); }
