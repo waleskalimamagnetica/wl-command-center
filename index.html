@@ -9964,6 +9964,16 @@ async function sbLink(path) {
 }
 function sbHidrata() { document.querySelectorAll('video[data-sb]:not([src])').forEach(v => sbLink(v.dataset.sb).then(u => { v.src = u; }).catch(e => { v.outerHTML = `<div class="empty small">Não consegui abrir o vídeo: ${esc(e.message)}</div>`; })); }
 window.sbHidrata = sbHidrata;
+// Imagem do Drive que não carrega (arquivo recém-salvo, miniatura ainda não pronta, Safari do iPhone): tenta de novo e depois busca pelo servidor
+if (!window.__dkImgFix) { window.__dkImgFix = 1; const fila = {};
+  document.addEventListener('error', ev => { const im = ev.target; if (!(im instanceof HTMLImageElement)) return; const src = im.getAttribute('src') || '';
+    const m = src.match(/drive\.google\.com\/thumbnail\?id=([\w-]+)/); if (!m) return; const id = m[1], t = +(im.dataset.tent || 0); im.dataset.tent = t + 1;
+    if (t === 0) { setTimeout(() => { im.src = src.replace(/&r=\d+/, '') + '&r=' + Date.now(); }, 1500); return; }
+    if (t > 2) return;
+    (fila[id] ||= pegaArq('https://drive.google.com/file/d/' + id + '/view').then(b => { const u = URL.createObjectURL(b); (window.DK_LOCAL ||= {})[id] = u; return u; }).catch(e => { delete fila[id]; throw e; }))
+      .then(u => { im.src = u; }).catch(() => {});
+  }, true);
+}
 async function pegaArq(u) {
   if (/^sb:/.test(u || '')) { const r = await fetch(await sbLink(u.slice(3))); if (!r.ok) throw new Error('erro ' + r.status); return r.blob(); }
   const id = PC.did(u || ''); if (!id) throw new Error('arquivo sem link do Drive');
@@ -10435,6 +10445,15 @@ async function shot(i) {
   const keep = ST.i, keepSel = ST.sel; ST.i = i; ST.sel = null; paint(); const d = fdoc(), w = ST.frame.contentWindow;
   await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
   await Promise.all([...d.images].map(im => im.decode ? im.decode().catch(() => 0) : 0));
+  // iPhone/Safari não desenha imagens externas (pose, fotos, elementos) dentro da captura: troca por PNG embutido antes
+  await Promise.all([...d.images].filter(im => im.src && !im.src.startsWith('data:')).map(async im => {
+    try {
+      const b = await (await fetch(im.src, {mode: 'cors'})).blob(); let du;
+      if (window.createImageBitmap) { const bm = await createImageBitmap(b); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); du = c.toDataURL('image/png'); }
+      else du = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+      im.src = du; await (im.decode ? im.decode().catch(() => 0) : new Promise(r => { im.onload = im.onerror = r; }));
+    } catch (er) { console.warn('imagem não embutida', im.src, er); }
+  }));
   await d.fonts.ready; GENIA.fit(d); d.querySelectorAll('.dk-sel,.dk-bar,.dk-hov').forEach(x => x.remove());
   if (!w.htmlToImage) throw new Error('A ferramenta de imagem não carregou. Confira a internet e tente de novo.');
   // iPhone/Safari: a primeira captura costuma sair sem as imagens (pose, fotos). Captura até 3 vezes e fica com a última.
@@ -10442,6 +10461,16 @@ async function shot(i) {
   const safari = /iP(hone|ad|od)|Macintosh.*Safari|^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
   let url = await w.htmlToImage.toJpeg(alvo, op);
   if (safari && d.images.length) { await new Promise(r => setTimeout(r, 250)); url = await w.htmlToImage.toJpeg(alvo, op); await new Promise(r => setTimeout(r, 250)); url = await w.htmlToImage.toJpeg(alvo, op); }
+  // confere se a pose saiu na imagem (região da pose não pode estar lisa); se não, tenta de novo e avisa
+  const pose = alvo.querySelector('img.pose');
+  if (pose) {
+    const ra = alvo.getBoundingClientRect(), rp = pose.getBoundingClientRect(), k = 1080 / ra.width;
+    const box = [Math.max(0, (rp.left - ra.left) * k), Math.max(0, (rp.top - ra.top) * k), Math.min(1080, rp.width * k), Math.min(1350, rp.height * k)];
+    const lisa = async u => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = 60; const g = c.getContext('2d'); g.drawImage(im, box[0], box[1], box[2], box[3], 0, 0, 60, 60);
+      const px = g.getImageData(0, 0, 60, 60).data; let m = 0, m2 = 0, n = px.length / 4; for (let q = 0; q < px.length; q += 4) { const v = (px[q] + px[q + 1] + px[q + 2]) / 3; m += v; m2 += v * v; } m /= n; return Math.sqrt(Math.max(0, m2 / n - m * m)) < 9; };
+    for (let t = 0; t < 3 && box[2] > 40 && await lisa(url); t++) { await new Promise(r => setTimeout(r, 400)); url = await w.htmlToImage.toJpeg(alvo, op); }
+    if (box[2] > 40 && await lisa(url)) { ST.i = keep; ST.sel = keepSel; paint(); throw new Error(`a imagem ${i + 1} saiu sem a GenIA neste aparelho. Tente salvar de novo ou salve pelo computador`); }
+  }
   ST.i = keep; ST.sel = keepSel; paint(); return url;
 }
 function stageW() { const avail = Math.min(window.innerWidth - (window.innerWidth < 900 ? 40 : 520), (window.innerHeight - 175) / 1.25); return Math.max(300, Math.min(1080, Math.round(avail))); }
