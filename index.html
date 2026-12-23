@@ -9820,7 +9820,7 @@ body.dark .pb-ev.pub{background:#1f3a2a;border-color:#2e5c41}body.dark .pb-ev.pr
 (() => {
 const PERFIS = [
   {id: 'infomagnetica', nome: 'InfoMagnética', handle: '@infomagnetica', quem: 'GenIA', desc: 'A GenIA ensina IA na prática. Carrosséis diários.', bg: 'linear-gradient(135deg,#2a170e 0%,#5a3524 55%,#c99a46 140%)'},
-  {id: 'wallima', nome: 'Wal Lima', handle: '@walleskalima', quem: 'Walleska', desc: 'Seus vídeos falando para a câmera, editados pelo Claude.', bg: 'linear-gradient(135deg,#1d1410 0%,#6b4a33 55%,#e2b261 140%)'},
+  {id: 'wallima', nome: 'Wal Lima IA', handle: '@walleskalima.ia', quem: 'Walleska', desc: 'Carrosséis, reels e reels de teste, publicados pelo Claude.', bg: 'linear-gradient(135deg,#1d1410 0%,#6b4a33 55%,#e2b261 140%)'},
 ];
 const STS = {em_revisao: ['Para revisar', '#8a5cf6'], ajustar: ['Claude ajustando', '#e67e22'], aprovado: ['Pronto para postar', '#3fb27f'], postado: ['Postado', '#1f7a4d'], descartada: ['Descartado', '#b4443c'], produzindo: ['Produzindo', '#e0a33a']};
 const POSES = [['G054', "Sentada de pernas cruzadas digitando no notebook, sorriso"], ['G055', "Em pé, joinha e mão na cintura"], ['G056', "Comemorando, pulando com os punhos para cima"], ['G057', "Em pé confiante, mão na cintura"], ['G058', "Sentada mostrando celular"], ['G059', "Em pé apontando para cima"], ['G060', "Em pé segurando placa branca"], ['G061', "Meio corpo apresentando com a mão aberta"], ['G062', "Mão aberta, olhar de ironia"], ['G063', "Dedo na boca, segredo"], ['G064', "Choque, mãos no rosto"], ['G065', "Sentada no notebook rindo"], ['G066', "Em pé com notebook aberto"], ['G067', "Em pé com notebook, pensativa"], ['G068', "Fone e celular, gravando áudio"], ['G069', "Mão no ouvido, escuta isso"], ['G070', "Vitória, punho erguido"], ['G071', "Mostrando celular e apontando"], ['G072', "Apontando para baixo"], ['G050', 'Apontando para você'], ['G045', 'Acenando'], ['G048', 'Feliz, mão no queixo'], ['G047', 'Entediada / deboche'], ['G021', 'Cansada, mão no rosto'], ['G009', 'Frustrada'], ['G044', 'Pensativa, olhando para cima'], ['G008', 'Sentada pensativa'], ['G029', 'Braços cruzados, confiante'], ['G051', 'Deitada, relaxada'], ['G016', 'Digitando no notebook'], ['G019', 'Apresentando no notebook'], ['G017', 'Digitando no celular'], ['G018', 'Celular, apontando'], ['G020', 'Caixa de infoproduto'], ['G010', 'Com o Muse digitando'], ['G012', 'Comemorando com o Muse'], ['G013', 'Apontando com o Muse'], ['G015', 'Acenando com o Muse'], ['G014', 'Chocolate quente com o Muse'], ['G001', 'Abraçando o Muse'], ['G028', 'Abraçando logo ChatGPT'], ['G035', 'Logo ChatGPT na mão'], ['G036', 'Apontando logo ChatGPT'], ['G004', 'Apresentando logo Claude'], ['G005', 'Logo Claude no rosto'], ['G030', 'Abraçando logo Claude'], ['G022', 'Logo Kiwify nas mãos'], ['G025', 'Apresentando logo Kiwify']];
@@ -9905,6 +9905,7 @@ function acoes(x) {
   if (x.funil) b.push(H.btn(`🤖 Funil ${esc(x.palavra || '')}`, 'dk.funil', {args: {id: x.id}}));
   if (DK.reel(x)) { if ((x.midia || {}).video) b.push(H.btn('⇩ Baixar vídeo', 'dk.dl', {args: {id: x.id}})); if ((x.midia || {}).capa) b.push(H.btn('⇩ Capa', 'dk.dlcapa', {cls: 'ghost', args: {id: x.id}})); }
   else if (DK.imgs(x).length) b.push(H.btn(`⇩ Baixar ${DK.imgs(x).length} imagens`, 'dk.dl', {args: {id: x.id}}));
+  if (['em_revisao', 'aprovado'].includes(st) && (DK.imgs(x).length || (x.midia || {}).video) && ACT['dk.ag']) b.push(H.btn('📅 Agendar', 'dk.ag', {args: {id: x.id}}));
   if (st === 'em_revisao') b.push(H.btn('✓ Aprovar', 'dk.set', {cls: 'primary', args: {id: x.id, st: 'aprovado'}}));
   if (st === 'aprovado') b.push(H.btn('✓ Postei', 'dk.set', {cls: 'primary', args: {id: x.id, st: 'postado'}}));
   if (['em_revisao', 'aprovado', 'ajustar'].includes(st)) b.push(H.btn('✕', 'dk.set', {cls: 'ghost danger', title: 'Descartar', args: {id: x.id, st: 'descartada'}}));
@@ -10545,6 +10546,245 @@ ACT['dks.save'] = async el => {
 
 })();
 
+/* WL V61 · 🌑 DARK › Agenda, Funis e Contas. Publica nos perfis @infomagnetica e @walleskalima.ia pela API oficial
+   do Instagram (função wl-ig) e roda os funis de comentário → direct, o "ManyChat" da WL (função wl-ig-hook).
+   Tabelas: wl_agenda, wl_funis, wl_funil_leads (as chaves ficam só no servidor, em wl_ig_contas). */
+(() => {
+if (typeof DK === 'undefined' || !NAV.dark || !Views.sectors.dark) return;
+const PF = [{id: 'infomagnetica', handle: '@infomagnetica'}, {id: 'wallima', handle: '@walleskalima.ia'}];
+const ph = id => (PF.find(p => p.id === id) || {}).handle || id;
+const TIPOS = {carrossel: '🖼 Carrossel', imagem: '🖼 Imagem', reel: '🎬 Reel', reel_teste: '🧪 Reel de teste', estatico_musica: '🎵 Estático com música'};
+const GAT = {post: 'Num post específico', proximo: 'No próximo post publicado', todos: 'Em qualquer post', direct: 'Palavra no direct'};
+const STA = {agendado: ['Agendado', '#8a5cf6'], publicando: ['Publicando…', '#e0a33a'], publicado: ['Publicado', '#1f7a4d'], erro: ['Erro', '#b4443c'], cancelado: ['Cancelado', '#999']};
+NAV.dark.tabs = [['perfis', 'Perfis'], ['agenda', 'Agenda'], ['funis', 'Funis'], ['contas', 'Contas']];
+Object.assign(Views.sectors.dark, {agenda: () => agendaView(), funis: r => (r.extra ? funilEd(r.extra) : funisView()), contas: () => contasView()});
+
+const AG = window.DKAG = {ag: [], fun: [], st: null, at: 0, busy: false, err: '', ed: null};
+AG.call = async (action, p = {}) => {
+  if (!Cloud.on()) throw new Error('Entre com o login da nuvem');
+  let c = Cloud.cfg(); if (c.session?.expires_at && c.session.expires_at < Date.now() + 60e3) { await Cloud.refresh(); c = Cloud.cfg(); }
+  const r = await fetch(`${Cloud.base()}/functions/v1/wl-ig`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${c.session?.access_token}`, 'Content-Type': 'application/json'}, body: JSON.stringify({action, ...p})});
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'Erro ' + r.status); return j;
+};
+AG.load = async force => {
+  if (AG.busy || !Cloud.on()) return; if (!force && Date.now() - AG.at < 45e3) return; AG.busy = true;
+  try {
+    const o = Cloud.owner(); const desde = new Date(Date.now() - 3 * 864e5).toISOString();
+    const [ag, fun] = await Promise.all([Cloud.api(`wl_agenda?owner_id=eq.${o}&quando=gte.${desde}&order=quando.asc&select=*&limit=600`), Cloud.api(`wl_funis?owner_id=eq.${o}&perfil=in.(infomagnetica,wallima)&order=updated_at.desc&select=*`)]);
+    AG.ag = ag || []; AG.fun = fun || []; AG.err = '';
+    try { AG.st = await AG.call('status'); } catch (e) { AG.st = {erro: e.message, contas: []}; }
+  } catch (e) { AG.err = e.message || String(e); }
+  finally { AG.busy = false; AG.at = Date.now(); if (App.route?.area === 'dark') App.render(); }
+};
+const conta = p => (AG.st?.contas || []).find(c => c.perfil === p && c.status === 'conectado');
+const hora = iso => { try { return new Date(iso).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}); } catch (e) { return ''; } };
+const diaDe = iso => { const d = new Date(iso); return isoLocal(d); };
+const pill = s => { const t = STA[s] || [s, '#999']; return `<span class="es-pill" style="background:${t[1]}">${esc(t[0])}</span>`; };
+const thumbOf = a => { const o = a.opcoes?.midia || {}; const x = a.origem === 'dark' ? DK.get(a.origem_id) : null; const u = (o.capa || (o.imagens || [])[0]) || (x ? DK.imgs(x)[0] : ''); return u ? PC.thumb(u, 200) : ''; };
+const funDe = a => AG.fun.find(f => f.id === a.funil_id);
+
+{ const s = document.createElement('style'); s.textContent = `
+.ag-day{margin:14px 0 6px;font-weight:700;color:var(--mute);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.ag-row{display:grid;grid-template-columns:54px 64px 1fr auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--stroke);border-radius:12px;padding:8px;margin-bottom:6px}
+.ag-row .th{width:64px;height:80px;border-radius:8px;background:var(--bg2) center/cover no-repeat}
+.ag-row .t{font-weight:700}.ag-row .s{font-size:12.5px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.ag-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:720px){.ag-row{grid-template-columns:44px 54px 1fr}.ag-row .th{width:54px;height:68px}.ag-acts{grid-column:1/-1;justify-content:flex-start}}
+.fn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.fn-card{background:var(--panel);border:1px solid var(--stroke);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.fn-card h4{margin:0;font-size:16px}.fn-nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.fn-nums div{background:var(--bg2);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mute)}.fn-nums b{display:block;font-size:18px;color:var(--ink)}
+.fn-ed{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}@media(max-width:900px){.fn-ed{grid-template-columns:1fr}}
+.fn-box{background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:14px;margin-bottom:12px}
+.fn-box h4{margin:0 0 8px;font-size:15px}.fn-box label{display:block;font-size:12px;color:var(--mute);margin:8px 0 3px}.fn-box input,.fn-box textarea,.fn-box select{width:100%}
+.fn-bt{display:grid;grid-template-columns:1fr 150px 1fr 34px;gap:6px;margin-top:6px}@media(max-width:600px){.fn-bt{grid-template-columns:1fr 1fr}}
+.fn-cnt{font-size:11.5px;color:var(--mute);text-align:right}.fn-cnt.red{color:#b4443c;font-weight:700}
+.fn-chat{background:#fff;border-radius:22px;border:1px solid var(--stroke);padding:14px;display:flex;flex-direction:column;gap:8px;position:sticky;top:12px;max-height:80vh;overflow:auto;color:#111}
+.fn-chat .b{max-width:85%;padding:9px 12px;border-radius:18px;font-size:13.5px;line-height:1.4;white-space:pre-wrap}
+.fn-chat .me{align-self:flex-end;background:#efefef}.fn-chat .eu{align-self:flex-start;background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff}
+.fn-chat .bts{align-self:flex-start;display:flex;flex-direction:column;gap:4px;width:85%}.fn-chat .bts span{border:1px solid #ddd;border-radius:12px;padding:7px;text-align:center;font-size:13px;font-weight:600;color:#7c3aed;background:#fff}
+.fn-chat .pub{align-self:flex-start;font-size:12px;color:#666;background:#f6f6f6;border-radius:10px;padding:6px 10px}
+.ct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.ct-code{font-family:ui-monospace,monospace;font-size:12.5px;background:var(--bg2);border-radius:8px;padding:6px 8px;word-break:break-all}
+`; document.head.append(s); }
+
+const avisoContas = () => { const falta = PF.filter(p => !conta(p.id)); return falta.length && AG.st ? `<div class="alert small" style="margin-bottom:10px">⚠️ ${falta.map(p => esc(p.handle)).join(' e ')} ainda ${falta.length > 1 ? 'não estão conectados' : 'não está conectado'} ao Instagram. Os itens ficam guardados e saem quando a conexão estiver pronta. ${H.btn('Conectar agora', 'nav', {cls: 'sm', args: {to: '#/dark/contas'}})}</div>` : ''; };
+
+/* ---------- AGENDA ---------- */
+function agendaView() {
+  if (!Cloud.on()) return H.panel(H.empty('A agenda precisa da nuvem ligada.'));
+  AG.load(); DK.load(); const S = DK.S(); const fp = S.agp || '';
+  const seg = [['', 'Os dois'], ...PF.map(p => [p.id, p.handle])].map(([v, l]) => H.btn(l, 'ag.filtro', {cls: 'sm ' + (fp === v ? 'primary' : ''), args: {v}})).join('');
+  const lista = AG.ag.filter(a => a.status !== 'cancelado' && (!fp || a.perfil === fp));
+  const hoje = today(); const conta2 = p => lista.filter(a => a.perfil === p && diaDe(a.quando) === hoje).length;
+  let body;
+  if (AG.err) body = `<div class="alert red">Não consegui carregar: ${esc(AG.err)}</div>`;
+  else if (!AG.at) body = H.empty('Carregando…');
+  else if (!lista.length) body = H.empty('Nada agendado ainda. Abra um post em Perfis e clique em 📅 Agendar, ou peça ao Claude para montar a semana.');
+  else { let last = ''; body = lista.map(a => { const d = diaDe(a.quando); const head = d !== last ? `<div class="ag-day">${esc(d === hoje ? 'Hoje' : (typeof fmtShort === 'function' ? ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][new Date(a.quando).getDay()] + ' ' + fmtShort(d) : d))}</div>` : ''; last = d;
+    const f = funDe(a), u = thumbOf(a), acts = [];
+    if (['agendado', 'erro'].includes(a.status)) { acts.push(H.btn('🚀 Publicar agora', 'ag.agora', {cls: 'sm', args: {id: a.id}})); acts.push(H.btn('🕑 Mudar horário', 'ag.hora', {cls: 'sm ghost', args: {id: a.id}})); acts.push(H.btn('✕', 'ag.cancel', {cls: 'sm ghost danger', title: 'Cancelar', args: {id: a.id}})); }
+    if (a.permalink) acts.push(`<a class="btn sm" href="${esc(a.permalink)}" target="_blank" rel="noopener">Ver no Instagram</a>`);
+    return `${head}<div class="ag-row"><b>${esc(hora(a.quando))}</b><span class="th" style="${u ? `background-image:url('${esc(u)}')` : ''}"></span><div><div class="t">${esc(a.titulo || '(sem título)')}</div>
+      <div class="s"><span>${esc(ph(a.perfil))}</span><span>${esc(TIPOS[a.tipo] || a.tipo)}</span>${a.opcoes?.audio?.titulo ? `<span>🎵 ${esc(a.opcoes.audio.titulo)}</span>` : ''}${f ? `<span>🤖 ${esc((f.palavras || []).join(', ').toUpperCase())}</span>` : ''}${pill(a.status)}</div>
+      ${a.erro ? `<div class="small" style="color:#b4443c;margin-top:4px">${esc(a.erro)}</div>` : ''}</div><div class="ag-acts">${acts.join('')}</div></div>`; }).join(''); }
+  return H.panel(H.head('📅 Agenda do Instagram', `Hoje: ${PF.map(p => `${p.handle} ${conta2(p.id)}`).join(' · ')}. O servidor publica sozinho na hora marcada (confere a cada 5 minutos).`, H.btn('↻ Atualizar', 'ag.reload', {cls: 'sm ghost'}))
+    + avisoContas() + `<div class="seg" style="margin-bottom:8px">${seg}</div>` + body);
+}
+ACT['ag.reload'] = () => AG.load(true);
+ACT['ag.filtro'] = (el, e, d) => { DK.S().agp = d.v || ''; App.render(); };
+ACT['ag.cancel'] = async (el, e, d) => { if (!await UI.confirm('Cancelar este agendamento?', 'O post volta a ficar só no WL.', 'Cancelar agendamento', true)) return;
+  try { await Cloud.api(`wl_agenda?id=eq.${d.id}`, {method: 'PATCH', body: {status: 'cancelado', updated_at: new Date().toISOString()}}); UI.toast('Cancelado'); AG.load(true); } catch (er) { UI.toast(er.message, 'err'); } };
+ACT['ag.hora'] = async (el, e, d) => { const a = AG.ag.find(x => String(x.id) === String(d.id)); if (!a) return;
+  const atual = new Date(a.quando); const loc = new Date(atual.getTime() - atual.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  const v = await UI.ask('Novo horário', {label: 'Data e hora', value: loc, type: 'datetime-local', ok: 'Salvar'}); if (!v) return;
+  try { await Cloud.api(`wl_agenda?id=eq.${a.id}`, {method: 'PATCH', body: {quando: new Date(v).toISOString(), status: 'agendado', tentativas: 0, erro: null, updated_at: new Date().toISOString()}}); UI.toast('Horário salvo'); AG.load(true); } catch (er) { UI.toast(er.message, 'err'); } };
+ACT['ag.agora'] = async (el, e, d) => { if (!await UI.confirm('Publicar agora no Instagram?', 'Sai na hora no perfil escolhido.', 'Publicar agora')) return;
+  try { const j = await busyBtn(el, 'Publicando…', () => AG.call('publicar_agora', {id: Number(d.id)})); UI.toast(j.status === 'publicado' ? 'Publicado ✓' : (j.msg || 'Enviado')); } catch (er) { UI.toast(er.message, 'err'); } AG.load(true); };
+
+// agendar um post do Dark (botão 📅 nos cards)
+ACT['dk.ag'] = async (el, e, d) => {
+  await AG.load(true); const x = DK.get(d.id); if (!x) return;
+  const reel = DK.reel(x); const perfil0 = x.perfil === 'wallima' ? 'wallima' : (x.perfil || 'infomagnetica');
+  const vaga = /^\d{2}:\d{2}$/.test(x.vaga || '') ? x.vaga : '12:00';
+  const funs = AG.fun.filter(f => f.ativo && !f.media_id && f.gatilho !== 'direct');
+  const tipos = reel ? ['reel', 'reel_teste'] : ['carrossel', 'imagem'];
+  const m = UI.open({kind: 'dialog', title: '📅 Agendar no Instagram', sub: esc(x.titulo || ''), body: `<form class="form" id="agf" style="grid-template-columns:1fr 1fr">
+    <label class="field">Perfil<select name="perfil">${PF.map(p => `<option value="${p.id}" ${p.id === perfil0 ? 'selected' : ''}>${esc(p.handle)}${conta(p.id) ? '' : ' (não conectado)'}</option>`).join('')}</select></label>
+    <label class="field">Tipo<select name="tipo">${tipos.map(t => `<option value="${t}">${esc(TIPOS[t])}</option>`).join('')}</select></label>
+    <label class="field">Dia<input type="date" name="dia" value="${esc(x.data >= today() ? x.data : today())}"></label>
+    <label class="field">Hora<input type="time" name="hora" value="${esc(vaga)}"></label>
+    <label class="field wide">Funil (palavra no comentário)<select name="funil"><option value="">Sem funil</option>${funs.map(f => `<option value="${f.id}">${esc(f.nome)} · ${esc((f.palavras || []).join(', ').toUpperCase())} · ${esc(ph(f.perfil))}</option>`).join('')}</select></label>
+    <label class="field wide">Legenda<textarea name="legenda" rows="6">${esc(x.legenda || '')}</textarea></label>
+    <label class="field wide">Primeiro comentário (opcional)<input name="comentario" placeholder="Ex.: Comenta APP que eu te mando no direct 💛"></label></form>`,
+    foot: `<button class="btn" data-close>Cancelar</button><button class="btn primary" data-ok>Agendar</button>`});
+  m.el.querySelector('[data-ok]').onclick = async ev => {
+    const f = new FormData(m.el.querySelector('#agf')); const quando = new Date(`${f.get('dia')}T${f.get('hora')}:00`);
+    if (isNaN(quando)) return UI.toast('Data inválida', 'err');
+    const body = {owner_id: Cloud.owner(), perfil: f.get('perfil'), origem: 'dark', origem_id: x.id, tipo: f.get('tipo'), titulo: x.titulo || '', quando: quando.toISOString(), status: 'agendado', funil_id: Number(f.get('funil')) || null, opcoes: {legenda: f.get('legenda'), comentario: f.get('comentario') || ''}};
+    try { await busyBtn(ev.target, 'Agendando…', () => Cloud.api('wl_agenda', {method: 'POST', body, prefer: 'return=representation'}));
+      if (body.funil_id) await Cloud.api(`wl_funis?id=eq.${body.funil_id}`, {method: 'PATCH', body: {gatilho: 'post', updated_at: new Date().toISOString()}});
+      m.close(); UI.toast('Agendado ✓'); AG.load(true); }
+    catch (er) { UI.toast(/duplicate|unique/i.test(er.message) ? 'Esse post já está agendado nesse perfil' : er.message, 'err'); }
+  };
+};
+
+/* ---------- FUNIS ---------- */
+function funisView() {
+  if (!Cloud.on()) return H.panel(H.empty('Os funis precisam da nuvem ligada.'));
+  AG.load(); const S = DK.S(); const fp = S.fnp || '';
+  const seg = [['', 'Os dois'], ...PF.map(p => [p.id, p.handle])].map(([v, l]) => H.btn(l, 'fn.filtro', {cls: 'sm ' + (fp === v ? 'primary' : ''), args: {v}})).join('');
+  const l = AG.fun.filter(f => !fp || f.perfil === fp);
+  const cards = l.map(f => { const tx = f.entradas ? Math.round(100 * f.cliques / f.entradas) : 0; const ag = AG.ag.find(a => a.funil_id === f.id);
+    return `<div class="fn-card"><div class="row" style="justify-content:space-between;gap:6px"><h4>${esc(f.nome)}</h4>${f.ativo ? '<span class="es-pill" style="background:#1f7a4d">Ativo</span>' : '<span class="es-pill" style="background:#999">Pausado</span>'}</div>
+      <div class="small muted">${esc(ph(f.perfil))} · 💬 ${esc((f.palavras || []).join(', ').toUpperCase() || '—')}<br>${esc(GAT[f.gatilho] || f.gatilho)}${f.gatilho === 'post' ? (f.media_id ? ' · ligado ✓' : (ag ? ` · sai ${esc(hora(ag.quando))} de ${esc(diaDe(ag.quando))}` : ' · sem post ainda')) : ''}</div>
+      <div class="fn-nums"><div><b>${f.entradas || 0}</b>entraram</div><div><b>${f.cliques || 0}</b>clicaram</div><div><b>${tx}%</b>cliques</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${H.btn('✎ Editar', 'nav', {cls: 'sm primary', args: {to: '#/dark/funis/' + f.id}})}${H.btn(f.ativo ? 'Pausar' : 'Ativar', 'fn.ativo', {cls: 'sm', args: {id: f.id}})}${H.btn('⧉ Duplicar', 'fn.dup', {cls: 'sm ghost', args: {id: f.id}})}</div></div>`; }).join('');
+  return H.panel(H.head('🤖 Funis (comentário → direct)', 'Quem comenta a palavra recebe a resposta pública e o direct com botões. Um funil por post, ou um que vale para todos.', `${H.btn('↻', 'ag.reload', {cls: 'sm ghost'})}${H.btn('＋ Novo funil', 'nav', {cls: 'sm primary', args: {to: '#/dark/funis/novo'}})}`)
+    + avisoContas() + `<div class="seg" style="margin-bottom:10px">${seg}</div>` + (AG.at && !l.length ? H.empty('Nenhum funil ainda. Crie o primeiro ou peça ao Claude.') : `<div class="fn-grid">${cards}</div>`));
+}
+ACT['fn.filtro'] = (el, e, d) => { DK.S().fnp = d.v || ''; App.render(); };
+ACT['fn.ativo'] = async (el, e, d) => { const f = AG.fun.find(x => String(x.id) === String(d.id)); if (!f) return; try { await Cloud.api(`wl_funis?id=eq.${f.id}`, {method: 'PATCH', body: {ativo: !f.ativo, updated_at: new Date().toISOString()}}); f.ativo = !f.ativo; App.render(); } catch (er) { UI.toast(er.message, 'err'); } };
+ACT['fn.dup'] = async (el, e, d) => { const f = AG.fun.find(x => String(x.id) === String(d.id)); if (!f) return;
+  const {id, created_at, updated_at, entradas, cliques, media_id, agenda_id, ...resto} = f;
+  try { const r = await Cloud.api('wl_funis', {method: 'POST', body: {...resto, nome: f.nome + ' (cópia)', ativo: false}, prefer: 'return=representation'}); await AG.load(true); if (r?.[0]) location.hash = '#/dark/funis/' + r[0].id; } catch (er) { UI.toast(er.message, 'err'); } };
+
+const NOVO = () => ({perfil: DK.S().fnp || 'infomagnetica', nome: '', palavras: [], gatilho: 'proximo', media_id: null, resposta_publica: ['Te mandei no direct 💛', 'Corre lá no direct que eu te mandei!', 'Enviado! Confere seu direct ✨'], exigir_seguir: false, msg_seguir: 'Pra eu te mandar, me segue aqui no perfil e toca no botão 💛', passos: [{texto: 'Oi! Que bom que você comentou 💛 Quer que eu te mande?', botoes: [{titulo: 'Quero', tipo: 'proximo'}]}, {texto: 'Aqui está 👇', botoes: [{titulo: 'Abrir', tipo: 'link', url: 'https://infomagneticoof.netlify.app'}]}], lembrete: {horas: 20, texto: '', botao: 'Abrir', url: ''}, ativo: true});
+function previa(f) {
+  return [`<div class="b me">${esc((f.palavras[0] || 'PALAVRA').toUpperCase())}</div>`, f.resposta_publica[0] ? `<div class="pub">💬 Resposta no comentário: ${esc(f.resposta_publica[0])}</div>` : '',
+    f.exigir_seguir ? `<div class="b eu">${esc(f.msg_seguir || '')}</div><div class="bts"><span>Já sigo ✅</span></div>` : '',
+    ...f.passos.map(p => `<div class="b eu">${esc(p.texto || '…')}</div>${(p.botoes || []).length ? `<div class="bts">${p.botoes.map(b => `<span>${b.tipo === 'link' ? '🔗 ' : ''}${esc(b.titulo || '')}</span>`).join('')}</div>` : ''}`)].join('');
+}
+function funilEd(id) {
+  AG.load(); if (!AG.at) return H.panel(H.empty('Carregando…'));
+  if (!AG.ed || String(AG.ed._id) !== String(id)) { const f = id === 'novo' ? NOVO() : AG.fun.find(x => String(x.id) === String(id)); if (!f) return H.panel(H.empty('Funil não encontrado.')); AG.ed = JSON.parse(JSON.stringify(f)); AG.ed._id = id; AG.ed.lembrete ||= {horas: 20, texto: '', botao: 'Abrir', url: ''}; }
+  const f = AG.ed; const posts = AG.ag.filter(a => a.perfil === f.perfil && ['agendado', 'publicando', 'publicado'].includes(a.status));
+  const cnt = (t, max) => `<div class="fn-cnt ${t.length > max ? 'red' : ''}">${t.length}/${max}</div>`;
+  const passos = f.passos.map((p, i) => { const max = (p.botoes || []).length ? 640 : 1000;
+    return `<div class="fn-box"><div class="row" style="justify-content:space-between"><h4>Mensagem ${i + 1}${i === 0 ? ' · a que chega primeiro' : ''}</h4>${f.passos.length > 1 ? H.btn('✕', 'fn.rmp', {cls: 'sm ghost danger', args: {i}}) : ''}</div>
+      <textarea data-k="passo" data-i="${i}" rows="${Math.min(10, 3 + Math.ceil(p.texto.length / 70))}">${esc(p.texto)}</textarea>${cnt(p.texto, max)}
+      ${(p.botoes || []).map((b, k) => `<div class="fn-bt"><input data-k="bt" data-i="${i}" data-b="${k}" data-c="titulo" maxlength="20" placeholder="Texto do botão" value="${esc(b.titulo || '')}"><select data-k="bt" data-i="${i}" data-b="${k}" data-c="tipo"><option value="proximo" ${b.tipo !== 'link' ? 'selected' : ''}>Mostra a próxima</option><option value="link" ${b.tipo === 'link' ? 'selected' : ''}>Abre um link</option></select><input data-k="bt" data-i="${i}" data-b="${k}" data-c="url" placeholder="https://…" value="${esc(b.url || '')}" ${b.tipo === 'link' ? '' : 'disabled'}>${H.btn('✕', 'fn.rmb', {cls: 'sm ghost', args: {i, b: k}})}</div>`).join('')}
+      ${(p.botoes || []).length < 3 ? H.btn('＋ Botão', 'fn.addb', {cls: 'sm ghost', args: {i}}) : ''}</div>`; }).join('');
+  const prev = previa(f);
+  const avisos = []; const p0 = f.passos[0] || {texto: ''};
+  if ((p0.botoes || []).length && p0.texto.length > 640) avisos.push('A mensagem 1 tem botão e passou de 640 letras: encurte, porque ela é a resposta ao comentário e só pode ser uma mensagem.');
+  if (!f.palavras.length && f.gatilho !== 'direct') avisos.push('Coloque pelo menos uma palavra-chave.');
+  f.passos.forEach((p, i) => (p.botoes || []).forEach(b => { if (b.tipo === 'link' && !/^https?:\/\//.test(b.url || '')) avisos.push(`Mensagem ${i + 1}: o botão “${b.titulo || ''}” precisa de um link começando com https://`); }));
+  return H.panel(H.head(id === 'novo' ? '🤖 Novo funil' : `🤖 ${esc(f.nome || 'Funil')}`, 'Escreva como você fala no direct. A prévia ao lado mostra o que a pessoa vê.', `${H.btn('‹ Funis', 'fn.sair', {cls: 'sm ghost'})}${H.btn('Salvar', 'fn.salvar', {cls: 'sm primary'})}`)
+    + (avisos.length ? `<div class="alert small" style="margin-bottom:10px">${avisos.map(esc).join('<br>')}</div>` : '')
+    + `<div class="fn-ed"><div id="fned">
+      <div class="fn-box"><h4>Gatilho</h4><div class="form" style="grid-template-columns:1fr 1fr">
+        <label class="field">Nome do funil<input data-k="nome" value="${esc(f.nome)}" placeholder="Ex.: APP · InfoMagnético"></label>
+        <label class="field">Perfil<select data-k="perfil">${PF.map(p => `<option value="${p.id}" ${f.perfil === p.id ? 'selected' : ''}>${esc(p.handle)}</option>`).join('')}</select></label>
+        <label class="field">Quando dispara<select data-k="gatilho">${Object.entries(GAT).map(([k, v]) => `<option value="${k}" ${f.gatilho === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+        <label class="field">Palavras-chave (separe por vírgula)<input data-k="palavras" value="${esc(f.palavras.join(', '))}" placeholder="APP, app"></label>
+        ${f.gatilho === 'post' ? `<label class="field wide">Post<select data-k="post"><option value="">Escolha um post agendado</option>${posts.map(a => `<option value="${a.id}" ${AG.ag.find(z => z.funil_id === Number(AG.ed.id) && z.id === a.id) || (f._ag && String(f._ag) === String(a.id)) ? 'selected' : ''}>${esc(diaDe(a.quando))} ${esc(hora(a.quando))} · ${esc(a.titulo || '')}</option>`).join('')}</select></label>` : ''}
+      </div></div>
+      <div class="fn-box"><h4>Resposta pública no comentário</h4><label>Uma por linha (o sistema sorteia)</label><textarea data-k="publica" rows="3">${esc(f.resposta_publica.join('\n'))}</textarea></div>
+      <div class="fn-box"><h4><label style="display:flex;gap:8px;align-items:center;margin:0;font-size:15px;color:inherit"><input type="checkbox" data-k="seguir" ${f.exigir_seguir ? 'checked' : ''} style="width:auto"> Só entrega para quem segue o perfil</label></h4>${f.exigir_seguir ? `<label>Mensagem para quem ainda não segue</label><textarea data-k="msg_seguir" rows="2">${esc(f.msg_seguir || '')}</textarea>` : ''}</div>
+      ${passos}${f.passos.length < 5 ? H.btn('＋ Mensagem', 'fn.addp', {cls: 'sm'}) : ''}
+      <div class="fn-box" style="margin-top:12px"><h4>Lembrete (opcional)</h4><p class="tiny muted" style="margin:0">Vai só para quem tocou em algum botão e ainda não abriu o link (regra do Instagram: até 24 h depois da última resposta da pessoa).</p>
+        <div class="form" style="grid-template-columns:90px 1fr"><label class="field">Horas depois<input type="number" min="1" max="23" data-k="lb_horas" value="${esc(f.lembrete.horas || 20)}"></label><label class="field">Texto<input data-k="lb_texto" value="${esc(f.lembrete.texto || '')}" placeholder="Passando aqui porque seu acesso ainda está te esperando 💛"></label>
+        <label class="field">Botão<input data-k="lb_botao" maxlength="20" value="${esc(f.lembrete.botao || '')}"></label><label class="field">Link<input data-k="lb_url" value="${esc(f.lembrete.url || '')}" placeholder="https://…"></label></div></div>
+      <label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" data-k="ativo" ${f.ativo ? 'checked' : ''} style="width:auto"> Funil ativo</label>
+    </div><div class="fn-chat">${prev}</div></div>`);
+}
+function lerEd() { const f = AG.ed, r = $('#fned'); if (!f || !r) return f;
+  const v = k => r.querySelector(`[data-k="${k}"]`); const val = k => v(k) ? v(k).value : undefined;
+  if (v('nome')) f.nome = val('nome'); if (v('perfil')) f.perfil = val('perfil'); if (v('gatilho')) f.gatilho = val('gatilho');
+  if (v('palavras')) f.palavras = val('palavras').split(',').map(s => s.trim()).filter(Boolean);
+  if (v('post')) f._ag = val('post');
+  if (v('publica')) f.resposta_publica = val('publica').split('\n').map(s => s.trim()).filter(Boolean);
+  if (v('seguir')) f.exigir_seguir = v('seguir').checked; if (v('msg_seguir')) f.msg_seguir = val('msg_seguir');
+  r.querySelectorAll('[data-k="passo"]').forEach(t => { f.passos[+t.dataset.i].texto = t.value; });
+  r.querySelectorAll('[data-k="bt"]').forEach(t => { const b = f.passos[+t.dataset.i].botoes[+t.dataset.b]; b[t.dataset.c] = t.value; });
+  f.lembrete = {horas: Number(val('lb_horas')) || 20, texto: val('lb_texto') || '', botao: val('lb_botao') || '', url: val('lb_url') || ''};
+  if (v('ativo')) f.ativo = v('ativo').checked; return f; }
+document.addEventListener('change', e => { if (e.target.closest?.('#fned') && ['perfil', 'gatilho', 'seguir'].includes(e.target.dataset.k) || (e.target.dataset?.k === 'bt' && e.target.dataset.c === 'tipo')) { lerEd(); App.render(); } });
+document.addEventListener('input', e => { if (!e.target.closest?.('#fned')) return; const f = lerEd(); const ch = $('.fn-chat'); if (ch && f) ch.innerHTML = previa(f); const c = e.target.nextElementSibling; if (c?.classList?.contains('fn-cnt') && e.target.dataset.k === 'passo') { const p = f.passos[+e.target.dataset.i]; const max = (p.botoes || []).length ? 640 : 1000; c.textContent = `${p.texto.length}/${max}`; c.classList.toggle('red', p.texto.length > max); } });
+ACT['fn.addp'] = () => { lerEd(); AG.ed.passos.push({texto: '', botoes: []}); App.render(); };
+ACT['fn.rmp'] = (el, e, d) => { lerEd(); AG.ed.passos.splice(+d.i, 1); App.render(); };
+ACT['fn.addb'] = (el, e, d) => { lerEd(); const p = AG.ed.passos[+d.i]; (p.botoes ||= []).push({titulo: '', tipo: +d.i < AG.ed.passos.length - 1 ? 'proximo' : 'link', url: ''}); App.render(); };
+ACT['fn.rmb'] = (el, e, d) => { lerEd(); AG.ed.passos[+d.i].botoes.splice(+d.b, 1); App.render(); };
+ACT['fn.sair'] = () => { AG.ed = null; location.hash = '#/dark/funis'; };
+ACT['fn.salvar'] = async el => { const f = lerEd(); if (!f) return;
+  if (!f.nome.trim()) return UI.toast('Dê um nome ao funil', 'err'); if (!f.palavras.length) return UI.toast('Coloque a palavra-chave', 'err');
+  if (f.passos.some(p => (p.botoes || []).some(b => b.tipo === 'link' && !/^https?:\/\//.test(b.url || '')))) return UI.toast('Algum botão de link está sem endereço', 'err');
+  if ((f.passos[0]?.botoes || []).length && f.passos[0].texto.length > 640) return UI.toast('Encurte a mensagem 1 (até 640 letras com botão)', 'err');
+  const body = {owner_id: Cloud.owner(), perfil: f.perfil, nome: f.nome.trim(), palavras: f.palavras, gatilho: f.gatilho, resposta_publica: f.resposta_publica, exigir_seguir: !!f.exigir_seguir, msg_seguir: f.msg_seguir || null, passos: f.passos.map(p => ({texto: p.texto, botoes: (p.botoes || []).filter(b => b.titulo).map(b => b.tipo === 'link' ? {titulo: b.titulo, tipo: 'link', url: b.url} : {titulo: b.titulo, tipo: 'proximo'})})), lembrete: f.lembrete?.texto ? f.lembrete : null, ativo: !!f.ativo, updated_at: new Date().toISOString()};
+  try { const r = await busyBtn(el, 'Salvando…', () => f._id === 'novo' ? Cloud.api('wl_funis', {method: 'POST', body, prefer: 'return=representation'}) : Cloud.api(`wl_funis?id=eq.${f.id}`, {method: 'PATCH', body, prefer: 'return=representation'}));
+    const fid = r?.[0]?.id || f.id;
+    if (f.gatilho === 'post' && f._ag) await Cloud.api(`wl_agenda?id=eq.${f._ag}`, {method: 'PATCH', body: {funil_id: fid, updated_at: new Date().toISOString()}});
+    UI.toast('Funil salvo ✓'); AG.ed = null; await AG.load(true); location.hash = '#/dark/funis'; }
+  catch (er) { UI.toast(er.message, 'err'); } };
+
+/* ---------- CONTAS ---------- */
+function contasView() {
+  if (!Cloud.on()) return H.panel(H.empty('Precisa da nuvem ligada.'));
+  AG.load(); const st = AG.st || {};
+  const cards = PF.map(p => { const c = (st.contas || []).find(x => x.perfil === p.id) || {}; const ok = c.status === 'conectado';
+    return `<div class="fn-box"><div class="row" style="justify-content:space-between"><h4>${esc(p.handle)}</h4>${ok ? '<span class="es-pill" style="background:#1f7a4d">Conectado</span>' : '<span class="es-pill" style="background:#999">Não conectado</span>'}</div>
+      ${ok ? `<p class="small" style="margin:4px 0">Conta: <b>@${esc(c.username || '')}</b> · Música: ${c.musica ? '✓ ligada (chave do Facebook)' : '— (falta a chave do Facebook)'}<br><span class="tiny muted">A chave é renovada sozinha toda semana.</span></p>` : ''}
+      ${c.erro ? `<div class="alert small">${esc(c.erro)}</div>` : ''}
+      <label>Chave do Instagram (começa com IGAA)</label><input type="password" id="tk-${p.id}" autocomplete="off" placeholder="${ok ? 'Cole só se for trocar' : 'IGAA…'}">
+      <label>Chave do Facebook, para música (opcional, começa com EAA)</label><input type="password" id="fb-${p.id}" autocomplete="off" placeholder="EAA…">
+      <div class="row" style="gap:6px;margin-top:10px">${H.btn(ok ? 'Salvar' : 'Conectar', 'ct.con', {cls: 'sm primary', args: {p: p.id}})}${ok ? H.btn('Desconectar', 'ct.dis', {cls: 'sm ghost', args: {p: p.id}}) : ''}</div></div>`; }).join('');
+  const passos = ['Entre em <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener"><b>developers.facebook.com/apps</b></a> e abra o app <b>WL Command Center</b> (ou crie um: caso de uso <b>Gerenciar mensagens e conteúdo no Instagram</b>).', 'Abra <b>Instagram › Configuração da API com login do Instagram</b>. Em <b>Gerar tokens de acesso</b>, clique em <b>Adicionar conta</b> e entre com cada perfil (@infomagnetica e @walleskalima.ia). Os dois precisam ser contas profissionais.', 'Na linha de cada perfil, clique em <b>Gerar token</b>, copie e cole no card do perfil aqui em cima.', 'Na mesma página, em <b>Configurar webhooks</b>, cole o endereço e o token de verificação abaixo, clique em <b>Verificar e salvar</b> e ligue os campos <b>comments</b>, <b>messages</b> e <b>messaging_postbacks</b>.', 'Ainda no painel, em <b>Configurações do app › Básico</b>, copie a <b>Chave secreta do app</b> e cole abaixo (protege os avisos).', 'Para música no @infomagnetica: o Instagram precisa estar ligado a uma Página do Facebook. Gere a chave do Facebook (EAA…) com as permissões de Instagram e cole no card.'];
+  const hook = st.hook ? `<div class="fn-box"><h4>Avisos da Meta (webhook)</h4><label>Endereço de retorno</label><div class="row" style="gap:6px"><div class="ct-code" style="flex:1">${esc(st.hook)}</div>${H.btn('⧉', 'ct.cp', {cls: 'sm', args: {v: st.hook}})}</div>
+    <label>Token de verificação</label><div class="row" style="gap:6px"><div class="ct-code" style="flex:1">${esc(st.verify || '')}</div>${H.btn('⧉', 'ct.cp', {cls: 'sm', args: {v: st.verify || ''}})}</div>
+    <label>Chave secreta do app ${st.segredo ? '✓ salva' : ''}</label><div class="row" style="gap:6px"><input type="password" id="ct-seg" autocomplete="off" placeholder="${st.segredo ? 'Salva. Cole só para trocar' : '32 letras e números'}" style="flex:1">${H.btn('Salvar', 'ct.seg', {cls: 'sm'})}</div></div>` : '';
+  const ev = (st.eventos || []).map(e => `<div class="small" style="padding:4px 0;border-bottom:1px solid var(--stroke)"><span class="muted">${esc(new Date(e.created_at).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}))}</span> ${e.tipo === 'erro' ? '⚠️' : e.tipo === 'funil' ? '🤖' : 'ℹ️'} ${esc(e.resumo)}</div>`).join('');
+  return H.panel(H.head('🔌 Contas do Instagram', 'As chaves ficam guardadas só no servidor da WL. O @walleskalima não entra no automático.', H.btn('↻', 'ag.reload', {cls: 'sm ghost'}))
+    + (st.erro ? `<div class="alert red">${esc(st.erro)}</div>` : '') + `<div class="ct-grid">${cards}</div>${hook}
+    <div class="fn-box"><h4>Como conectar (uma vez só)</h4><ol class="small" style="margin:0;padding-left:18px;line-height:1.6">${passos.map(x => `<li>${x}</li>`).join('')}</ol></div>
+    <div class="fn-box"><h4>Últimos avisos</h4>${ev || '<p class="small muted">Nada ainda. Quando alguém comentar uma palavra de funil, aparece aqui.</p>'}</div>`);
+}
+ACT['ct.cp'] = (el, e, d) => UI.copy(d.v || '');
+ACT['ct.con'] = async (el, e, d) => { const token = ($('#tk-' + d.p)?.value || '').trim(), fb_token = ($('#fb-' + d.p)?.value || '').trim();
+  if (!token && !fb_token) return UI.toast('Cole a chave', 'err');
+  try { const j = await busyBtn(el, 'Conectando…', () => AG.call('conectar', {perfil: d.p, token, fb_token})); UI.toast(`Conectado: @${j.username || ''} ✓`); if (j.aviso) UI.toast(j.aviso, 'err'); } catch (er) { UI.toast(er.message, 'err'); } AG.load(true); };
+ACT['ct.dis'] = async (el, e, d) => { if (!await UI.confirm('Desconectar este perfil?', 'Os agendamentos ficam parados até conectar de novo.', 'Desconectar', true)) return; try { await AG.call('desconectar', {perfil: d.p}); } catch (er) { UI.toast(er.message, 'err'); } AG.load(true); };
+ACT['ct.seg'] = async el => { const s = ($('#ct-seg')?.value || '').trim(); if (!s) return UI.toast('Cole a chave secreta', 'err'); try { await busyBtn(el, 'Salvando…', () => AG.call('segredo', {segredo: s})); UI.toast('Salva ✓'); } catch (er) { UI.toast(er.message, 'err'); } AG.load(true); };
+})();
 </script>
 </body>
 </html>
