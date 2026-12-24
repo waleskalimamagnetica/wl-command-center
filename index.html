@@ -10786,6 +10786,173 @@ ACT['ct.con'] = async (el, e, d) => { const token = ($('#tk-' + d.p)?.value || '
 ACT['ct.dis'] = async (el, e, d) => { if (!await UI.confirm('Desconectar este perfil?', 'Os agendamentos ficam parados até conectar de novo.', 'Desconectar', true)) return; try { await AG.call('desconectar', {perfil: d.p}); } catch (er) { UI.toast(er.message, 'err'); } AG.load(true); };
 ACT['ct.seg'] = async el => { const s = ($('#ct-seg')?.value || '').trim(); if (!s) return UI.toast('Cole a chave secreta', 'err'); try { await busyBtn(el, 'Salvando…', () => AG.call('segredo', {segredo: s})); UI.toast('Salva ✓'); } catch (er) { UI.toast(er.message, 'err'); } AG.load(true); };
 })();
+
+/* WL · Dark › Métricas: painel do orgânico dos perfis automáticos (@infomagnetica e @walleskalima.ia).
+   Lê wl_ig_diario (seguidores e alcance do dia), wl_agenda (métricas de cada post), wl_funis e wl_funil_leads
+   (quem entrou pelo direct) e wl_vendas_org (vendas que vieram do orgânico, registradas aqui). */
+(() => {
+if (typeof DK === 'undefined' || !NAV.dark || !Views.sectors.dark) return;
+const PF = [{id: 'infomagnetica', handle: '@infomagnetica', cor: '#8a5cf6'}, {id: 'wallima', handle: '@walleskalima.ia', cor: '#c9962e'}];
+const ph = id => (PF.find(p => p.id === id) || {}).handle || id;
+const pc = id => (PF.find(p => p.id === id) || {}).cor || '#888';
+const TIPO = {carrossel: 'Carrossel', imagem: 'Imagem', reel: 'Reel', reel_teste: 'Reel de teste', estatico_musica: 'Frase com música'};
+if (!NAV.dark.tabs.some(t => t[0] === 'metricas')) NAV.dark.tabs.push(['metricas', 'Métricas']);
+Views.sectors.dark.metricas = () => mtView();
+
+const MT = window.DKMT = {at: 0, busy: false, err: '', dia: [], posts: [], fun: [], leads: [], vendas: []};
+const S = () => { const s = DK.S(); s.mtp = s.mtp ?? ''; s.mtd = s.mtd || 30; return s; };
+MT.load = async force => {
+  if (MT.busy || !Cloud.on()) return; if (!force && Date.now() - MT.at < 60e3) return; MT.busy = true;
+  try {
+    const o = Cloud.owner(); const dd = S().mtd; const desde = new Date(Date.now() - dd * 864e5); const dIso = desde.toISOString(); const dDia = isoLocal(desde);
+    const [dia, posts, fun, leads, vendas] = await Promise.all([
+      Cloud.api(`wl_ig_diario?owner_id=eq.${o}&dia=gte.${dDia}&order=dia.asc&select=perfil,dia,seguidores,posts,alcance,visitas,cliques_site,seguiu,deixou`),
+      Cloud.api(`wl_agenda?owner_id=eq.${o}&status=eq.publicado&quando=gte.${dIso}&order=quando.desc&select=id,perfil,tipo,titulo,quando,permalink,metricas,opcoes,origem,origem_id,funil_id&limit=1000`),
+      Cloud.api(`wl_funis?owner_id=eq.${o}&perfil=in.(infomagnetica,wallima)&select=id,perfil,nome,palavras,media_id,entradas,cliques`),
+      Cloud.api(`wl_funil_leads?owner_id=eq.${o}&created_at=gte.${dIso}&select=funil_id,perfil,clicou_link,created_at&limit=5000`),
+      Cloud.api(`wl_vendas_org?owner_id=eq.${o}&data=gte.${dDia}&order=data.desc&select=*`)]);
+    Object.assign(MT, {dia: dia || [], posts: posts || [], fun: fun || [], leads: leads || [], vendas: vendas || [], err: ''});
+  } catch (e) { MT.err = e.message || String(e); }
+  finally { MT.busy = false; MT.at = Date.now(); if (App.route?.area === 'dark') App.render(); }
+};
+
+{ const st = document.createElement('style'); st.textContent = `
+.mt-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:12px 0}
+.mt-k{background:var(--panel);border:1px solid var(--stroke);border-radius:16px;padding:12px 14px}
+.mt-k small{display:block;color:var(--mute);font-size:12px}.mt-k b{display:block;font-size:26px;line-height:1.15;margin-top:2px}
+.mt-k em{font-style:normal;font-size:12px;color:var(--mute)}.mt-k em.up{color:#1f7a4d;font-weight:700}.mt-k em.down{color:#b4443c;font-weight:700}
+.mt-g2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}@media(max-width:900px){.mt-g2{grid-template-columns:1fr}}
+.mt-box{background:var(--panel);border:1px solid var(--stroke);border-radius:16px;padding:14px;margin-bottom:12px}
+.mt-box h4{margin:0 0 4px;font-size:15px}.mt-box p.s{margin:0 0 10px;color:var(--mute);font-size:12.5px}
+.mt-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}.mt-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.mt-bar{display:grid;grid-template-columns:120px 1fr 64px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.mt-bar .tr{background:var(--bg2);border-radius:8px;height:14px;overflow:hidden}.mt-bar .tr span{display:block;height:100%;border-radius:8px}
+.mt-tab{width:100%;border-collapse:collapse;font-size:13px}.mt-tab th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:6px 6px;border-bottom:1px solid var(--stroke)}
+.mt-tab td{padding:7px 6px;border-bottom:1px solid var(--stroke);vertical-align:middle}.mt-tab td.n{text-align:right;font-variant-numeric:tabular-nums}
+.mt-tab .th{width:38px;height:48px;border-radius:6px;background:var(--bg2) center/cover no-repeat}
+.mt-wrap{overflow-x:auto}.mt-aviso{background:#fff6e5;border:1px solid #f0d49a;color:#7a5a12;border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+.mt-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}`; document.head.appendChild(st); }
+
+const n = v => Number(v) || 0;
+const fmt = v => n(v).toLocaleString('pt-BR');
+const brl = v => n(v).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+const pct = (a, b) => b ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '-';
+const M = (p, k) => n(p.metricas?.[k]);
+const palavraDe = p => { const t = String(p.opcoes?.legenda || p.titulo || ''); const m = t.match(/coment[ae]\s+(?:a palavra\s+)?["“'*]*([A-Za-zÀ-ú0-9]{3,})/i); return m ? m[1].toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : ''; };
+const thumb = p => { const o = p.opcoes?.midia || {}; const x = p.origem === 'dark' && p.origem_id ? DK.get(p.origem_id) : null; const u = o.capa || (o.imagens || [])[0] || (x ? DK.imgs(x)[0] : ''); return u ? PC.thumb(u, 120) : ''; };
+
+function linhas(dia, perfis) {
+  const W = 640, Hh = 110, pad = 26; const dias = [...new Set(dia.map(d => d.dia))].sort();
+  if (dias.length < 2) return `<div style="color:var(--mute);font-size:13px;padding:24px 0;text-align:center">O gráfico aparece a partir do 2º dia de dados (o servidor anota os seguidores a cada 6 horas).</div>`;
+  const ser = perfis.map(p => ({p, pts: dias.map(d => { const r = dia.find(x => x.perfil === p && x.dia === d); return r && r.seguidores != null ? n(r.seguidores) : null; })}));
+  const vals = ser.flatMap(s => s.pts.filter(v => v != null)); const max = Math.max(...vals) + 1, min = Math.max(0, Math.min(...vals) - 1);
+  const x = i => pad + i / (dias.length - 1) * (W - pad * 2), y = v => Hh - pad / 2 - (v - min) / (max - min || 1) * (Hh - pad * 1.5);
+  const paths = ser.map(s => { let d = ''; s.pts.forEach((v, i) => { if (v == null) return; d += (d ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); }); const last = s.pts.map((v, i) => [v, i]).filter(a => a[0] != null).pop();
+    return `<path d="${d}" fill="none" stroke="${pc(s.p)}" stroke-width="2.5" stroke-linejoin="round"/>${last ? `<circle cx="${x(last[1])}" cy="${y(last[0])}" r="4" fill="${pc(s.p)}"/><text x="${Math.min(x(last[1]) + 6, W - 30)}" y="${y(last[0]) - 6}" font-size="11" fill="${pc(s.p)}" font-weight="700">${fmt(last[0])}</text>` : ''}`; }).join('');
+  const lab = [0, Math.floor((dias.length - 1) / 2), dias.length - 1].map(i => `<text x="${x(i)}" y="${Hh + 2}" font-size="10.5" fill="var(--mute)" text-anchor="middle">${dias[i].slice(8, 10)}/${dias[i].slice(5, 7)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${Hh + 8}" style="width:100%;height:auto">${paths}${lab}</svg>`;
+}
+
+function mtView() {
+  if (!Cloud.on()) return H.panel(H.empty('As métricas precisam da nuvem ligada.'));
+  MT.load();
+  const s = S(); const fp = s.mtp; const perfis = fp ? [fp] : PF.map(p => p.id);
+  const segP = [['', 'Os dois'], ...PF.map(p => [p.id, p.handle])].map(([v, l]) => H.btn(l, 'mt.perfil', {cls: 'sm ' + (fp === v ? 'primary' : ''), args: {v}})).join('');
+  const segD = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias']].map(([v, l]) => H.btn(l, 'mt.dias', {cls: 'sm ' + (s.mtd === v ? 'primary' : 'ghost'), args: {v}})).join('');
+  const head = H.head('📊 Métricas do orgânico', 'Seguidores, alcance, o que cada conteúdo trouxe e quais conteúdos geram venda. Sem anúncio: tudo aqui é orgânico.', `${H.btn('＋ Registrar venda', 'mt.venda', {cls: 'sm primary'})}${H.btn('↻', 'mt.reload', {cls: 'sm ghost'})}`);
+  const filtros = `<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:space-between"><div class="row" style="gap:6px;flex-wrap:wrap">${segP}</div><div class="row" style="gap:6px">${segD}</div></div>`;
+  if (MT.err) return H.panel(head + filtros + H.empty('Não consegui carregar: ' + esc(MT.err)));
+  if (!MT.at) return H.panel(head + filtros + H.empty('Carregando…'));
+
+  const dia = MT.dia.filter(d => perfis.includes(d.perfil)); const posts = MT.posts.filter(p => perfis.includes(p.perfil));
+  const vendas = MT.vendas.filter(v => !v.perfil || perfis.includes(v.perfil));
+  const funIds = new Set(MT.fun.filter(f => perfis.includes(f.perfil)).map(f => f.id)); const leads = MT.leads.filter(l => funIds.has(l.funil_id));
+  // seguidores: último valor e ganho no período
+  let segAtual = 0, segGanho = 0, temIni = false;
+  for (const p of perfis) { const r = dia.filter(d => d.perfil === p && d.seguidores != null); if (!r.length) continue; segAtual += n(r[r.length - 1].seguidores); if (r.length > 1) { segGanho += n(r[r.length - 1].seguidores) - n(r[0].seguidores); temIni = true; } }
+  const comMet = posts.filter(p => p.metricas && Object.keys(p.metricas).length);
+  const tot = k => comMet.reduce((a, p) => a + M(p, k), 0);
+  const alc = tot('reach'), salv = tot('saved'), env = tot('shares'), com = tot('comments'), seguiuPosts = tot('follows'), views = tot('views');
+  const cliques = leads.filter(l => l.clicou_link).length; const vTot = vendas.reduce((a, v) => a + n(v.valor), 0);
+  const semInsights = posts.length && !comMet.length;
+  const k = (t, v, sub = '', cls = '') => `<div class="mt-k"><small>${t}</small><b>${v}</b>${sub ? `<em class="${cls}">${sub}</em>` : ''}</div>`;
+  const kpis = `<div class="mt-kpis">
+    ${k('Seguidores agora', segAtual ? fmt(segAtual) : '-', temIni ? (segGanho >= 0 ? '+' : '') + fmt(segGanho) + ' no período' : 'ganho aparece a partir do 2º dia', temIni ? (segGanho >= 0 ? 'up' : 'down') : '')}
+    ${k('Posts publicados', fmt(posts.length), `${posts.filter(p => p.tipo === 'reel_teste').length} reels de teste`)}
+    ${k('Alcance dos posts', comMet.length ? fmt(alc) : '-', comMet.length ? `${fmt(views)} visualizações` : 'aguardando permissão de métricas')}
+    ${k('Salvos + envios', comMet.length ? fmt(salv + env) : '-', comMet.length ? `${pct(salv + env, alc)} de quem viu` : '')}
+    ${k('Seguidores vindos dos posts', comMet.length ? fmt(seguiuPosts) : '-', 'quem seguiu depois de ver')}
+    ${k('Comentários', comMet.length ? fmt(com) : '-', '')}
+    ${k('Pessoas no direct', fmt(leads.length), `${fmt(cliques)} clicaram no link (funis do WL)`)}
+    ${k('Vendas do orgânico', fmt(vendas.length), brl(vTot), vendas.length ? 'up' : '')}</div>`;
+  const aviso = semInsights || dia.some(d => d.alcance == null) ? `<div class="mt-aviso">⚠️ Seguidores e posts já estão sendo contados. <b>Alcance, salvos, envios e seguidores por post</b> ainda não chegam porque a chave do Instagram foi gerada sem a permissão <b>instagram_manage_insights</b>. No painel da Meta, gere a chave do usuário do sistema de novo marcando essa permissão (e as que já estavam) e cole em Dark › Contas, nos dois perfis.</div>` : '';
+
+  // por formato
+  const grupos = {}; for (const p of posts) { const g = grupos[p.tipo] ||= {n: 0, reach: 0, saved: 0, shares: 0, follows: 0, comMet: 0}; g.n++; if (p.metricas) { g.comMet++; for (const kk of ['reach', 'saved', 'shares', 'follows']) g[kk] += M(p, kk); } }
+  const maxR = Math.max(1, ...Object.values(grupos).map(g => g.comMet ? g.reach / g.comMet : 0));
+  const formatos = Object.keys(grupos).length ? Object.entries(grupos).sort((a, b) => b[1].n - a[1].n).map(([t, g]) => { const m = g.comMet ? g.reach / g.comMet : 0; return `<div class="mt-bar"><span>${esc(TIPO[t] || t)} <small style="color:var(--mute)">(${g.n})</small></span><div class="tr"><span style="width:${(m / maxR * 100).toFixed(0)}%;background:var(--s1)"></span></div><span class="n" style="text-align:right">${g.comMet ? fmt(Math.round(m)) : '-'}</span></div><div style="font-size:11.5px;color:var(--mute);margin:-2px 0 6px 128px">${g.comMet ? `média por post: ${fmt(Math.round(g.saved / g.comMet))} salvos · ${fmt(Math.round(g.shares / g.comMet))} envios · ${fmt(Math.round(g.follows / g.comMet))} seguidores` : 'sem métricas ainda'}</div>`; }).join('') : '<p class="s">Nenhum post publicado no período.</p>';
+
+  // top posts
+  const ord = s.mto || 'reach';
+  const top = [...posts].sort((a, b) => (M(b, ord) - M(a, ord)) || (Date.parse(b.quando) - Date.parse(a.quando))).slice(0, 15);
+  const thOrd = (kk, l) => `<th class="n"><a href="javascript:void 0" data-act="mt.ord" data-v="${kk}" style="color:${ord === kk ? 'var(--ink)' : 'inherit'};text-decoration:none">${l}${ord === kk ? ' ▾' : ''}</a></th>`;
+  const tab = top.length ? `<div class="mt-wrap"><table class="mt-tab"><thead><tr><th></th><th>Conteúdo</th><th>Formato</th>${thOrd('reach', 'Alcance')}${thOrd('saved', 'Salvos')}${thOrd('shares', 'Envios')}${thOrd('comments', 'Coment.')}${thOrd('follows', 'Seguiu')}</tr></thead><tbody>${top.map(p => { const t = thumb(p); const w = palavraDe(p);
+    return `<tr><td><div class="th" style="${t ? `background-image:url('${esc(t)}')` : ''}"></div></td><td><div style="font-weight:600">${p.permalink ? `<a href="${esc(p.permalink)}" target="_blank" rel="noopener">${esc((p.titulo || 'Post').slice(0, 70))}</a>` : esc((p.titulo || 'Post').slice(0, 70))}</div><div style="font-size:11.5px;color:var(--mute)"><span class="mt-dot" style="background:${pc(p.perfil)}"></span>${esc(ph(p.perfil))} · ${esc(fmtDate ? fmtDate(isoLocal(new Date(p.quando))) : '')}${w ? ' · palavra ' + esc(w) : ''}</div></td><td>${esc(TIPO[p.tipo] || p.tipo)}</td>${['reach', 'saved', 'shares', 'comments', 'follows'].map(kk => `<td class="n">${p.metricas ? fmt(M(p, kk)) : '-'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>` : '<p class="s">Nenhum post publicado no período.</p>';
+
+  // conteúdo que vende (por palavra)
+  const pw = {}; const add = (w) => pw[w] ||= {posts: 0, reach: 0, leads: 0, cliques: 0, vendas: 0, valor: 0};
+  for (const p of posts) { const w = palavraDe(p); if (!w) continue; const g = add(w); g.posts++; g.reach += M(p, 'reach'); }
+  for (const l of leads) { const f = MT.fun.find(x => x.id === l.funil_id); const w = String((f?.palavras || [])[0] || '').toUpperCase(); if (!w) continue; const g = add(w); g.leads++; if (l.clicou_link) g.cliques++; }
+  for (const v of vendas) { let w = String(v.palavra || '').toUpperCase(); if (!w && v.agenda_id) { const p = MT.posts.find(x => x.id === v.agenda_id); w = p ? palavraDe(p) : ''; } w = w || 'SEM PALAVRA'; const g = add(w); g.vendas++; g.valor += n(v.valor); }
+  const pal = Object.entries(pw).sort((a, b) => (b[1].valor - a[1].valor) || (b[1].leads - a[1].leads) || (b[1].posts - a[1].posts));
+  const tabPal = pal.length ? `<div class="mt-wrap"><table class="mt-tab"><thead><tr><th>Palavra / isca</th><th class="n">Posts</th><th class="n">Alcance</th><th class="n">No direct*</th><th class="n">Cliques*</th><th class="n">Vendas</th><th class="n">Valor</th></tr></thead><tbody>${pal.map(([w, g]) => `<tr><td><b>${esc(w)}</b></td><td class="n">${fmt(g.posts)}</td><td class="n">${g.reach ? fmt(g.reach) : '-'}</td><td class="n">${fmt(g.leads)}</td><td class="n">${fmt(g.cliques)}</td><td class="n">${fmt(g.vendas)}</td><td class="n">${g.valor ? brl(g.valor) : '-'}</td></tr>`).join('')}</tbody></table></div><p class="s" style="margin-top:8px">* Direct e cliques contam os funis do WL (@infomagnetica). No @walleskalima.ia quem responde é o Loopou: veja os números dele em Loopou › Métricas.</p>` : '<p class="s">Quando os posts pedirem uma palavra no comentário, cada palavra aparece aqui com o que trouxe.</p>';
+
+  // reels de teste
+  const testes = posts.filter(p => p.tipo === 'reel_teste'); const tm = testes.filter(p => p.metricas);
+  const medT = tm.length ? tm.reduce((a, p) => a + M(p, 'reach'), 0) / tm.length : 0;
+  const boxTeste = `<div class="mt-box"><h4>🧪 Reels de teste</h4><p class="s">Só aparecem para quem não segue. O que for bem vira reel normal.</p>${testes.length ? `<div style="font-size:13px;margin-bottom:6px">${fmt(testes.length)} publicados · alcance médio <b>${tm.length ? fmt(Math.round(medT)) : '-'}</b></div>${[...tm].sort((a, b) => M(b, 'reach') - M(a, 'reach')).slice(0, 5).map(p => `<div class="mt-bar" style="grid-template-columns:1fr 70px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.permalink ? `<a href="${esc(p.permalink)}" target="_blank" rel="noopener">${esc((p.titulo || '').slice(0, 60))}</a>` : esc((p.titulo || '').slice(0, 60))}</span><span class="n" style="text-align:right">${fmt(M(p, 'reach'))}${M(p, 'reach') > medT ? ' ⬆' : ''}</span></div>`).join('')}` : '<p class="s">Os primeiros saem a partir de amanhã.</p>'}</div>`;
+
+  // vendas
+  const boxVendas = `<div class="mt-box"><div class="row between"><h4>💰 Vendas do orgânico</h4>${H.btn('＋ Registrar', 'mt.venda', {cls: 'sm'})}</div><p class="s">Toda venda que veio do Instagram sem anúncio: anote de qual perfil, palavra ou post veio (a pessoa falou no direct, comentou a palavra, veio do link da bio).</p>${vendas.length ? `<div class="mt-wrap"><table class="mt-tab"><thead><tr><th>Dia</th><th>Produto</th><th>Veio de</th><th class="n">Valor</th><th></th></tr></thead><tbody>${vendas.map(v => { const p = v.agenda_id ? MT.posts.find(x => x.id === v.agenda_id) : null; return `<tr><td>${esc(fmtDate ? fmtDate(v.data) : v.data)}</td><td>${esc(v.produto)}</td><td style="font-size:12px">${v.perfil ? `<span class="mt-dot" style="background:${pc(v.perfil)}"></span>${esc(ph(v.perfil))}` : ''}${v.palavra ? ' · ' + esc(String(v.palavra).toUpperCase()) : ''}${p ? ' · ' + esc((p.titulo || '').slice(0, 40)) : ''}${v.origem ? ` · ${esc(v.origem)}` : ''}</td><td class="n">${brl(v.valor)}</td><td>${H.btn('✎', 'mt.venda', {cls: 'sm ghost', args: {id: v.id}})}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="s">Nenhuma venda registrada no período.</p>'}</div>`;
+
+  return H.panel(head + filtros + aviso + kpis
+    + `<div class="mt-g2"><div class="mt-box"><h4>👥 Seguidores por dia</h4><p class="s">Quantos seguidores cada perfil tem a cada dia.</p>${perfis.map(pp => `<div style="margin-top:6px"><div style="font-size:12px;font-weight:700;color:${pc(pp)}">${esc(ph(pp))}</div>${linhas(dia, [pp])}</div>`).join('')}</div><div class="mt-box"><h4>🧩 Formato que mais alcança</h4><p class="s">Alcance médio por post de cada formato.</p>${formatos}</div></div>`
+    + `<div class="mt-box"><h4>🏆 Conteúdos que mais performaram</h4><p class="s">Clique no título da coluna para ordenar. Os números se atualizam a cada 6 horas.</p>${tab}</div>`
+    + `<div class="mt-box"><h4>🎯 Qual conteúdo gera venda</h4><p class="s">Cada palavra pedida no comentário: quantos posts pediram, quantas pessoas chegaram no direct, quantas clicaram e quantas compraram.</p>${tabPal}</div>`
+    + `<div class="mt-g2">${boxVendas}${boxTeste}</div>`);
+}
+
+ACT['mt.reload'] = () => MT.load(true);
+ACT['mt.perfil'] = (el, e, d) => { S().mtp = d.v || ''; App.render(); };
+ACT['mt.dias'] = (el, e, d) => { S().mtd = Number(d.v) || 30; MT.load(true); App.render(); };
+ACT['mt.ord'] = (el, e, d) => { S().mto = d.v || 'reach'; App.render(); };
+ACT['mt.venda'] = async (el, e, d) => {
+  const v = d.id ? MT.vendas.find(x => String(x.id) === String(d.id)) || {} : {};
+  const posts = MT.posts.slice(0, 200);
+  const m = UI.open({kind: 'dialog', title: v.id ? '✎ Editar venda' : '💰 Registrar venda do orgânico', sub: 'Venda que veio do Instagram sem anúncio.', body: `<form class="form" id="mtv" style="grid-template-columns:1fr 1fr">
+    <label class="field">Dia<input type="date" name="data" value="${esc(v.data || today())}"></label>
+    <label class="field">Valor (R$)<input name="valor" inputmode="decimal" value="${esc(v.valor != null ? String(v.valor).replace('.', ',') : '')}" placeholder="97,00"></label>
+    <label class="field wide">Produto<input name="produto" value="${esc(v.produto || '')}" placeholder="InfoMagnético, Clube InfoBlack, mentoria…"></label>
+    <label class="field">Perfil<select name="perfil"><option value="">Não sei</option>${PF.map(p => `<option value="${p.id}" ${v.perfil === p.id ? 'selected' : ''}>${esc(p.handle)}</option>`).join('')}</select></label>
+    <label class="field">Palavra que comentou<input name="palavra" value="${esc(v.palavra || '')}" placeholder="INFO26, PROMPT…"></label>
+    <label class="field wide">Post que trouxe (se souber)<select name="agenda_id"><option value="">Não sei</option>${posts.map(p => `<option value="${p.id}" ${v.agenda_id === p.id ? 'selected' : ''}>${esc(ph(p.perfil))} · ${esc(isoLocal(new Date(p.quando)))} · ${esc((p.titulo || '').slice(0, 60))}</option>`).join('')}</select></label>
+    <label class="field">Como chegou<select name="origem">${['direct', 'comentário', 'link da bio', 'story', 'indicação', 'outro'].map(o => `<option ${ (v.origem || 'direct') === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+    <label class="field">Observação<input name="obs" value="${esc(v.obs || '')}"></label></form>`,
+    foot: `<button class="btn" data-close>Cancelar</button><button class="btn primary" data-ok>Salvar</button>`});
+  m.el.querySelector('[data-ok]').onclick = async () => {
+    const f = Object.fromEntries(new FormData(m.el.querySelector('#mtv')));
+    const valor = Number(String(f.valor || '0').replace(/\./g, '').replace(',', '.')) || 0;
+    if (!String(f.produto || '').trim()) return UI.toast('Escreva o produto', 'err');
+    const body = {data: f.data || today(), produto: String(f.produto).trim(), valor, perfil: f.perfil || null, palavra: String(f.palavra || '').trim().toUpperCase() || null, agenda_id: f.agenda_id ? Number(f.agenda_id) : null, origem: f.origem || null, obs: f.obs || null, updated_at: new Date().toISOString()};
+    try {
+      if (v.id) await Cloud.api(`wl_vendas_org?id=eq.${v.id}`, {method: 'PATCH', body});
+      else await Cloud.api('wl_vendas_org', {method: 'POST', body: {...body, owner_id: Cloud.owner()}});
+      m.close(); UI.toast('Venda salva ✓'); await MT.load(true);
+    } catch (er) { UI.toast(er.message, 'err'); }
+  };
+};
+})();
+
 </script>
 </body>
 </html>
