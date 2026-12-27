@@ -9117,7 +9117,7 @@ const ES = window.ES = {
 };
 
 const css = `
-.es-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.es-top .seg .btn{white-space:nowrap}
+.es-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.es-top .seg{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}.es-top .seg .btn{white-space:nowrap}
 .es-count{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--gold2);color:#fff;font-size:11px;font-weight:700;margin-left:4px}
 .es-grid{display:grid;grid-template-columns:92px repeat(7,minmax(118px,1fr));gap:6px;overflow-x:auto}
 .es-h{font-size:12px;font-weight:700;color:var(--mute);text-align:center;padding:4px 0}.es-h.today{color:var(--gold2)}
@@ -9221,7 +9221,7 @@ SO.estudio = () => {
   ES.load();
   const nIdeia = ES.by('ideia').length, nRev = ES.by('em_revisao').length, nAj = ES.by('ajustar').length, nHoje = ES.rows.filter(x => x.data === today() && x.status !== 'descartada').length;
   const tab = (v, label, n) => H.btn(`${label}${n ? `<span class="es-count">${n}</span>` : ''}`, 'es.view', {cls: 'sm ' + (S.view === v ? 'primary' : ''), args: {v}});
-  const top = `<div class="es-top"><div class="seg">${tab('semana', '▦ Semana')}${tab('aprovar', '👍 Aprovar pautas', nIdeia)}${tab('revisar', '👀 Revisar', nRev)}${tab('hoje', '📲 Postar hoje', nHoje)}${tab('urgentes', '⚡ Urgentes · com foto', (window.ESU && ESU.rows.length) || 0)}</div><div class="grow"></div>${nAj ? `<span class="muted small">✍ ${nAj} em ajuste pelo Claude</span>` : ''}${H.btn('↻ Atualizar', 'es.reload', {cls: 'sm ghost'})}</div>`;
+  const top = `<div class="es-top"><div class="seg">${(window.ESU && ESU.rows.length) ? tab('urgentes', '⚡ Urgentes · com foto', ESU.rows.length) : ''}${tab('semana', '▦ Semana')}${tab('aprovar', '👍 Aprovar pautas', nIdeia)}${tab('revisar', '👀 Revisar', nRev)}${tab('hoje', '📲 Postar hoje', nHoje)}${(window.ESU && ESU.rows.length) ? '' : tab('urgentes', '⚡ Urgentes · com foto', 0)}</div><div class="grow"></div>${nAj ? `<span class="muted small">✍ ${nAj} em ajuste pelo Claude</span>` : ''}${H.btn('↻ Atualizar', 'es.reload', {cls: 'sm ghost'})}</div>`;
   let body = '';
   if (ES.err) body = `<div class="alert red">Não consegui carregar o Estúdio: ${esc(ES.err)}</div>`;
   else if (!ES.at) body = H.empty('Carregando o Estúdio…');
