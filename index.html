@@ -10966,7 +10966,7 @@ U.load = async force => {
     for (const r of U.rows) { const i = ES.rows.findIndex(x => x.id === r.id); if (i >= 0) ES.rows[i] = r; else ES.rows.push(r); }
     U.err = '';
   } catch (e) { U.err = e.message || String(e); }
-  finally { U.busy = false; U.at = Date.now(); if (App.route?.area === 'social' && App.route.tab === 'estudio') App.render(); }
+  finally { U.busy = false; U.at = Date.now(); if ((App.route?.area === 'social' && App.route.tab === 'estudio') || (App.route?.area === 'dark' && App.route.tab === 'fotos')) App.render(); }
 };
 { const l0 = ES.load; ES.load = async function (force) { await l0.call(this, force); U.load(force); }; }
 { const st = document.createElement('style'); st.textContent = `.esu-card{background:var(--panel);border:1px solid var(--stroke);border-radius:16px;padding:14px;margin-bottom:12px}
@@ -10984,6 +10984,11 @@ U.view = () => {
       ${x.legenda ? `<div class="muted small" style="white-space:pre-wrap;max-height:4.5em;overflow:hidden;margin-bottom:10px">${esc(x.legenda)}</div>` : ''}
       <div class="esu-acts">${H.btn('✓ Aprovar e programar', 'esu.ok', {cls: 'primary', args: {id: x.id}})}${H.btn('🎤 Pedir ajuste', 'es.fb', {args: {id: x.id}})}${H.btn('Ver em tela cheia', 'es.open', {cls: 'ghost', args: {id: x.id}})}${H.btn('✕ Descartar', 'esu.no', {cls: 'danger', args: {id: x.id}})}</div></div>`; }).join('');
 };
+if (typeof NAV !== 'undefined' && NAV.dark && Views.sectors.dark) {
+  if (!NAV.dark.tabs.some(t => t[0] === 'fotos')) NAV.dark.tabs.splice(1, 0, ['fotos', '⚡ Aprovar fotos']);
+  Views.sectors.dark.fotos = () => H.panel(H.head('⚡ Aprovar carrosséis com foto sua', 'Para o @walleskalima.ia. Só saem depois que você aprova aqui.', H.btn('↻', 'esu.reload', {cls: 'sm ghost'})) + U.view());
+}
+ACT['esu.reload'] = () => U.load(true);
 ACT['esu.ok'] = async (el, e, d) => {
   const x = ES.get(d.id); if (!x) return;
   const hist = [...(x.historico || []), {em: new Date().toISOString(), de: x.status, para: 'aprovado', por: 'walleska', obs: 'aprovado em Urgentes com foto'}];
