@@ -9089,6 +9089,13 @@ const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return isoLocal(d); };
 const monday = iso => { const d = parseISO(iso); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return isoLocal(d); };
 
+/* Listas longas: mostra 8 por vez (o iPhone fecha a página quando carrega centenas de imagens e vídeos de uma vez). */
+const LIM = window.LIM = {n: {}, of(k) { return LIM.n[k] || 8; },
+  cut(k, list, fn) { const n = LIM.of(k); const rest = list.length - n; return list.slice(0, n).map(fn).join('') + (rest > 0 ? `<div style="text-align:center;margin:6px 0 18px">${H.btn(`Mostrar mais ${Math.min(8, rest)} (faltam ${rest})`, 'lim.more', {cls: '', args: {k}})}</div>` : ''); }};
+ACT['lim.more'] = (el, e, d) => { LIM.n[d.k] = LIM.of(d.k) + 8; App.render(); };
+/* vídeo do Drive só carrega quando toca no play */
+ACT['vid.play'] = (el) => { const id = el.dataset.vid; if (!id) return; el.outerHTML = `<iframe src="https://drive.google.com/file/d/${id}/preview" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:0"></iframe>`; };
+const vidPoster = id => `<button type="button" data-act="vid.play" data-vid="${id}" style="all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:#111 url('https://drive.google.com/thumbnail?id=${id}&sz=w600') center/cover no-repeat"><span style="width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center">▶</span></button>`;
 const ES = window.ES = {
   rows: [], at: 0, busy: false, err: '',
   S() { return (App.S.es ||= {view: 'semana', week: monday(today()), i: 0}); },
@@ -9266,8 +9273,8 @@ function media(x) {
   const m = x.midia || {}; const imgs = ES.imgs(x); const vid = m.video ? PC.did(m.video) : '';
   const items = [...(vid ? [{v: vid}] : []), ...imgs.map(u => ({u}))]; if (!items.length) return '';
   const n = items.length;
-  const slide = (it, i) => it.v ? `<div class="es-sl vid ${i ? '' : 'on'}" data-i="${i}"><iframe ${i ? 'data-src' : 'src'}="https://drive.google.com/file/d/${esc(it.v)}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe></div>`
-    : `<div class="es-sl ${i ? '' : 'on'}" data-i="${i}"><img ${i > 1 ? 'loading="lazy" ' : ''}src="${esc(PC.thumb(it.u, 1200))}" alt="" referrerpolicy="no-referrer"></div>`;
+  const slide = (it, i) => it.v ? `<div class="es-sl vid ${i ? '' : 'on'}" data-i="${i}">${vidPoster(esc(it.v))}</div>`
+    : `<div class="es-sl ${i ? '' : 'on'}" data-i="${i}"><img loading="lazy" decoding="async" src="${esc(PC.thumb(it.u, 900))}" alt="" referrerpolicy="no-referrer"></div>`;
   return `<div class="es-viewer" data-n="${n}" data-i="0">
     <div class="es-stage ${items[0].v ? 'vert' : ''}">${items.map(slide).join('')}
       ${n > 1 ? `<button type="button" class="es-nav l" data-act="es.sl" data-d="-1" aria-label="Anterior">‹</button><button type="button" class="es-nav r" data-act="es.sl" data-d="1" aria-label="Próxima">›</button>` : ''}
@@ -9290,8 +9297,8 @@ function viewReview() {
   const list = ES.by('em_revisao'); const aj = ES.by('ajustar');
   const ajBox = aj.length ? `<div class="alert small" style="margin-bottom:12px">✍ O Claude está refazendo ${aj.length} post(s) que você pediu ajuste. Eles voltam para cá em até 1 hora (das 8h às 22h).</div>` : '';
   if (!list.length) return ajBox + H.empty('Nada para revisar agora. O Claude produz de madrugada os posts do dia seguinte.');
-  return ajBox + list.map(x => `<div class="es-swipe" style="max-width:none;margin-bottom:14px">${meta(x)}${ES.pill(x)}<h3>${esc(x.titulo)}</h3>${media(x)}${x.legenda ? `<div class="es-field"><b>Legenda</b><div>${esc(x.legenda)}</div></div>` : ''}
-    <div class="es-acts">${H.btn('✏️ Editar', 'es.ed', {args: {id: x.id}})}${H.btn('🎤 Pedir ajuste', 'es.fb', {args: {id: x.id}})}${H.btn('Ver tudo', 'es.open', {cls: 'ghost', args: {id: x.id}})}${H.btn('✓ Aprovar para postar', 'es.set', {cls: 'primary', args: {id: x.id, st: 'aprovado'}})}</div></div>`).join('');
+  return ajBox + LIM.cut('es-rev', list, x => `<div class="es-swipe" style="max-width:none;margin-bottom:14px">${meta(x)}${ES.pill(x)}<h3>${esc(x.titulo)}</h3>${media(x)}${x.legenda ? `<div class="es-field"><b>Legenda</b><div>${esc(x.legenda)}</div></div>` : ''}
+    <div class="es-acts">${H.btn('✏️ Editar', 'es.ed', {args: {id: x.id}})}${H.btn('🎤 Pedir ajuste', 'es.fb', {args: {id: x.id}})}${H.btn('Ver tudo', 'es.open', {cls: 'ghost', args: {id: x.id}})}${H.btn('✓ Aprovar para postar', 'es.set', {cls: 'primary', args: {id: x.id, st: 'aprovado'}})}</div></div>`);
 }
 
 function viewToday() {
@@ -9890,9 +9897,9 @@ function listaPerfis() {
 function viewer(x) {
   if (DK.reel(x)) { const m = x.midia || {}; if (/^sb:/.test(m.video || '')) { setTimeout(sbHidrata, 0); return `<div class="dk-vid"><video data-sb="${esc(m.video.slice(3))}" controls playsinline preload="metadata" ${m.capa ? `poster="${esc(PC.thumb(m.capa, 800))}"` : ''} style="width:100%;height:100%;background:#000;object-fit:contain"></video></div>`; }
     const id = PC.did(m.video || ''); if (!id) return '<div class="empty small">Vídeo ainda não chegou.</div>';
-    return `<div class="dk-vid"><iframe src="https://drive.google.com/file/d/${id}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe></div>`; }
+    return `<div class="dk-vid">${vidPoster(id)}</div>`; }
   const imgs = DK.imgs(x); if (!imgs.length) return '<div class="empty small">Ainda sem imagens.</div>'; const n = imgs.length;
-  return `<div class="es-viewer" data-n="${n}" data-i="0"><div class="es-stage">${imgs.map((u, i) => `<div class="es-sl ${i ? '' : 'on'}" data-i="${i}"><img ${i > 1 ? 'loading="lazy" ' : ''}src="${esc(PC.thumb(u, 1200))}" alt="" referrerpolicy="no-referrer"></div>`).join('')}
+  return `<div class="es-viewer" data-n="${n}" data-i="0"><div class="es-stage">${imgs.map((u, i) => `<div class="es-sl ${i ? '' : 'on'}" data-i="${i}"><img loading="lazy" decoding="async" src="${esc(PC.thumb(u, 900))}" alt="" referrerpolicy="no-referrer"></div>`).join('')}
     ${n > 1 ? `<button type="button" class="es-nav l" data-act="es.sl" data-d="-1" aria-label="Anterior">‹</button><button type="button" class="es-nav r" data-act="es.sl" data-d="1" aria-label="Próxima">›</button>` : ''}<span class="es-cnt">1/${n}</span></div>
     ${n > 1 ? `<div class="es-strip">${imgs.map((u, i) => `<button type="button" class="${i ? '' : 'on'}" data-act="es.sl" data-to="${i}"><img loading="lazy" src="${esc(PC.thumb(u, 200))}" alt="" referrerpolicy="no-referrer"></button>`).join('')}</div>` : ''}</div>`;
 }
@@ -9930,7 +9937,7 @@ function perfilView(pid) {
     body = l.length ? `<div class="dk-list">${l.map(x => { const u = DK.imgs(x)[0]; return `<button type="button" class="dk-row" data-act="dk.open" data-id="${x.id}"><span class="small"><b>${esc(dia(x.data))}</b><br>${esc(x.vaga || '')}</span><span class="th" style="${u ? `background-image:url('${esc(PC.thumb(u, 200))}')` : ''}"></span><span><b>${esc(x.titulo || '')}</b><br><span class="small muted">${esc(x.quadro || '')}</span></span>${DK.pill(x)}</button>`; }).join('')}</div>` : H.empty('Nenhum conteúdo ainda.'); }
   else { const st = {revisar: 'em_revisao', ajuste: 'ajustar', prontos: 'aprovado'}[S.view] || 'em_revisao';
     const l = DK.of(pid, st).filter(x => !S.tipo || (S.tipo === 'reel') === DK.reel(x)).sort((a, b) => String(a.data).localeCompare(String(b.data)) || a.ordem - b.ordem);
-    body = l.length ? l.map(postCard).join('') : H.empty({em_revisao: 'Nada para revisar agora. O Claude produz os carrosséis do dia de madrugada.', ajustar: 'Nenhum ajuste pendente.', aprovado: 'Nenhum post aprovado esperando. Aprove na aba Revisar.'}[st]); }
+    body = l.length ? LIM.cut('dk-' + pid + '-' + st + '-' + (S.tipo || ''), l, postCard) : H.empty({em_revisao: 'Nada para revisar agora. O Claude produz os carrosséis do dia de madrugada.', ajustar: 'Nenhum ajuste pendente.', aprovado: 'Nenhum post aprovado esperando. Aprove na aba Revisar.'}[st]); }
   return H.panel(H.head(`◐ ${p.nome}`, `${esc(p.handle)} · apresentado pela ${esc(p.quem)}. Revise, edite o texto ou a pose de cada slide, aprove e baixe para postar.`) + top + body);
 }
 
