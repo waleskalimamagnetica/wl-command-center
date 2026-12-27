@@ -9221,11 +9221,11 @@ SO.estudio = () => {
   ES.load();
   const nIdeia = ES.by('ideia').length, nRev = ES.by('em_revisao').length, nAj = ES.by('ajustar').length, nHoje = ES.rows.filter(x => x.data === today() && x.status !== 'descartada').length;
   const tab = (v, label, n) => H.btn(`${label}${n ? `<span class="es-count">${n}</span>` : ''}`, 'es.view', {cls: 'sm ' + (S.view === v ? 'primary' : ''), args: {v}});
-  const top = `<div class="es-top"><div class="seg">${tab('semana', '▦ Semana')}${tab('aprovar', '👍 Aprovar pautas', nIdeia)}${tab('revisar', '👀 Revisar', nRev)}${tab('hoje', '📲 Postar hoje', nHoje)}</div><div class="grow"></div>${nAj ? `<span class="muted small">✍ ${nAj} em ajuste pelo Claude</span>` : ''}${H.btn('↻ Atualizar', 'es.reload', {cls: 'sm ghost'})}</div>`;
+  const top = `<div class="es-top"><div class="seg">${tab('semana', '▦ Semana')}${tab('aprovar', '👍 Aprovar pautas', nIdeia)}${tab('revisar', '👀 Revisar', nRev)}${tab('hoje', '📲 Postar hoje', nHoje)}${tab('urgentes', '⚡ Urgentes · com foto', (window.ESU && ESU.rows.length) || 0)}</div><div class="grow"></div>${nAj ? `<span class="muted small">✍ ${nAj} em ajuste pelo Claude</span>` : ''}${H.btn('↻ Atualizar', 'es.reload', {cls: 'sm ghost'})}</div>`;
   let body = '';
   if (ES.err) body = `<div class="alert red">Não consegui carregar o Estúdio: ${esc(ES.err)}</div>`;
   else if (!ES.at) body = H.empty('Carregando o Estúdio…');
-  else body = ({semana: viewWeek, aprovar: viewApprove, revisar: viewReview, hoje: viewToday}[S.view] || viewWeek)();
+  else body = ({semana: viewWeek, aprovar: viewApprove, revisar: viewReview, hoje: viewToday, urgentes: () => window.ESU ? ESU.view() : ''}[S.view] || viewWeek)();
   return H.panel(H.head('🎬 Estúdio de Conteúdo', 'Aqui fica tudo: o Claude planeja a semana no sábado, você aprova as pautas, ele produz de madrugada, você revisa e posta. Para pedir ajuste, fale no microfone.') + top + body);
 };
 
@@ -10950,6 +10950,50 @@ ACT['mt.venda'] = async (el, e, d) => {
       m.close(); UI.toast('Venda salva ✓'); await MT.load(true);
     } catch (er) { UI.toast(er.message, 'err'); }
   };
+};
+})();
+
+
+/* WL · Estúdio › Urgentes com foto: carrosséis com fotos reais da Walleska só saem no automático depois que ela aprova aqui.
+   Ao aprovar, a rotina da manhã programa no @walleskalima.ia no próximo dia com vaga. Com avatar desenhado não precisa passar aqui. */
+(() => {
+if (typeof ES === 'undefined') return;
+const U = window.ESU = {rows: [], at: 0, busy: false, err: ''};
+U.load = async force => {
+  if (U.busy || !Cloud.on()) return; if (!force && Date.now() - U.at < 60e3) return; U.busy = true;
+  try {
+    U.rows = await Cloud.api(`wl_estudio?owner_id=eq.${Cloud.owner()}&com_foto=eq.true&formato=eq.carrossel&status=in.(em_revisao,ajustar)&order=data.asc&select=*`) || [];
+    for (const r of U.rows) { const i = ES.rows.findIndex(x => x.id === r.id); if (i >= 0) ES.rows[i] = r; else ES.rows.push(r); }
+    U.err = '';
+  } catch (e) { U.err = e.message || String(e); }
+  finally { U.busy = false; U.at = Date.now(); if (App.route?.area === 'social' && App.route.tab === 'estudio') App.render(); }
+};
+{ const l0 = ES.load; ES.load = async function (force) { await l0.call(this, force); U.load(force); }; }
+{ const st = document.createElement('style'); st.textContent = `.esu-card{background:var(--panel);border:1px solid var(--stroke);border-radius:16px;padding:14px;margin-bottom:12px}
+.esu-strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px}.esu-strip img{height:190px;border-radius:10px;border:1px solid var(--stroke);flex:0 0 auto;cursor:zoom-in}
+.esu-acts{display:flex;gap:8px;flex-wrap:wrap}.esu-tag{display:inline-block;background:#fdecc8;color:#7a5a12;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin-right:6px}`; document.head.append(st); }
+U.view = () => {
+  U.load();
+  const head = `<div class="alert small" style="margin-bottom:12px">⚡ Carrosséis com <b>foto sua</b>. Nada daqui sai sozinho: olhe cada slide. Se aprovar, a rotina da manhã programa no <b>@walleskalima.ia</b> no próximo dia com vaga. Os com o seu avatar desenhado não precisam passar aqui.</div>`;
+  if (U.err) return head + H.empty('Não consegui carregar: ' + esc(U.err));
+  if (!U.at) return head + H.empty('Carregando…');
+  if (!U.rows.length) return head + H.empty('Nenhum carrossel com foto esperando você. 🎉');
+  return head + U.rows.map(x => { const imgs = ES.imgs(x);
+    return `<div class="esu-card" data-esid="${x.id}"><div class="row between" style="gap:8px;align-items:flex-start"><div><span class="esu-tag">com foto</span>${ES.pill(x)}<div style="font-weight:700;font-size:16px;margin-top:6px">${esc(x.titulo || '')}</div></div><div class="muted small">${imgs.length} slides</div></div>
+      <div class="esu-strip">${imgs.map(u => `<img loading="lazy" src="${esc(PC.thumb(u, 600))}" data-act="es.open" data-id="${x.id}" alt="">`).join('')}</div>
+      ${x.legenda ? `<div class="muted small" style="white-space:pre-wrap;max-height:4.5em;overflow:hidden;margin-bottom:10px">${esc(x.legenda)}</div>` : ''}
+      <div class="esu-acts">${H.btn('✓ Aprovar e programar', 'esu.ok', {cls: 'primary', args: {id: x.id}})}${H.btn('🎤 Pedir ajuste', 'es.fb', {args: {id: x.id}})}${H.btn('Ver em tela cheia', 'es.open', {cls: 'ghost', args: {id: x.id}})}${H.btn('✕ Descartar', 'esu.no', {cls: 'danger', args: {id: x.id}})}</div></div>`; }).join('');
+};
+ACT['esu.ok'] = async (el, e, d) => {
+  const x = ES.get(d.id); if (!x) return;
+  const hist = [...(x.historico || []), {em: new Date().toISOString(), de: x.status, para: 'aprovado', por: 'walleska', obs: 'aprovado em Urgentes com foto'}];
+  try { await ES.patch(d.id, {status: 'aprovado', historico: hist, updated_at: new Date().toISOString()}); U.rows = U.rows.filter(r => String(r.id) !== String(d.id)); UI.toast('Aprovado ✓ Vai para a agenda do @walleskalima.ia no próximo dia com vaga'); App.render(); }
+  catch (er) { UI.toast(er.message, 'err'); }
+};
+ACT['esu.no'] = async (el, e, d) => {
+  if (!await UI.confirm('Descartar este carrossel?', 'Ele não vai ser postado.', 'Descartar', true)) return;
+  try { await ES.patch(d.id, {status: 'descartada', updated_at: new Date().toISOString()}); U.rows = U.rows.filter(r => String(r.id) !== String(d.id)); App.render(); }
+  catch (er) { UI.toast(er.message, 'err'); }
 };
 })();
 
